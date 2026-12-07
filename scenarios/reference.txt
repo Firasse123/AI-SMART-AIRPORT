@@ -1,0 +1,6 @@
+# Scenario de demonstration : heure TYPE cle=valeur ...
+# L'avion TU701 (arrivee prevue 10:20) se pose avec 25 min de retard, sa porte est en panne
+# et la file de securite ralentit l'embarquement.
+10:38 GATE_DOWN  gate=G12
+10:40 SEC_QUEUE  n=150
+10:45 ARRIVAL    flight=TU701 delay=25

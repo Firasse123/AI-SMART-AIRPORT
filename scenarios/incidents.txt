@@ -1,0 +1,10 @@
+# Incidents pendant les operations : le risque est recalcule et les priorites changent.
+10:33 ARRIVAL    flight=TU702 delay=3
+10:35 ARRIVAL    flight=TU704 delay=0
+10:38 ARRIVAL    flight=TU703 delay=13
+10:40 CREW_DOWN
+10:41 WEATHER    rain=1
+10:42 ARRIVAL    flight=TU701 delay=22
+10:43 GATE_DOWN  gate=G12
+10:44 SEC_QUEUE  n=180
+10:46 ARRIVAL    flight=LH320 delay=1
