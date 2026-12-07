@@ -4,7 +4,7 @@ LDLIBS = -lm
 COMMON = common/msg.c
 HDR    = $(wildcard common/*.h sim/*.h nodes/*.h tests/*.h lab/*.h)
 
-BINS  = bin/injector bin/rt_demo bin/race_demo bin/inversion_demo
+BINS  = bin/injector bin/rt_demo bin/race_demo bin/inversion_demo bin/rt_sched
 TESTS = bin/test_msg bin/test_model bin/test_rt bin/test_sync
 
 all: $(BINS)
@@ -16,6 +16,7 @@ bin/test_rt: tests/test_rt.c common/rt.c common/queue.c common/msg.c
 bin/test_sync: tests/test_sync.c common/gates.c common/pool.c common/rt.c
 bin/race_demo: lab/race_demo.c common/gates.c common/pool.c common/rt.c
 bin/inversion_demo: lab/inversion_demo.c common/rt.c
+bin/rt_sched: lab/rt_sched.c common/rt.c
 bin/rt_demo: lab/rt_demo.c common/rt.c common/queue.c common/model.c common/msg.c
 
 $(BINS) $(TESTS): $(HDR) | bin
@@ -34,7 +35,15 @@ train:
 
 test: $(TESTS)
 	@set -e; for t in $(TESTS); do ./$$t; done
+	@python3 lab/sched.py --test
 
 clean:
 	rm -rf bin out
 .PHONY: all venv train test clean
+
+# Etude d'ordonnancement : mesures reelles (root, environ 4 min) puis analyse et figures
+sched: bin/rt_sched
+	rm -f results/m5/charge_reelle.csv
+	for f in 1.0 1.4 1.8 1.9 2.0 2.2 2.4; do for p in RM DM EDF; do ./bin/rt_sched $$p $$f 10 results/m5/charge_reelle.csv; done; done
+	$(PY) lab/sched.py
+.PHONY: sched
