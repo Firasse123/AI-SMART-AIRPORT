@@ -3,6 +3,7 @@
 #include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <time.h>
 #include <unistd.h>
 
 atomic_int stop;
@@ -66,14 +67,9 @@ void node_init(char self, void (*on_msg)(const msg_t *)) {
 
 static double msf(uint64_t ns) { return (double)ns / (double)MS; }
 
-int node_wait(queue_t *const *queues, int nq, rt_task_t *const *tasks, int nt) {
-    sigset_t set;
-    int sig;
+/* Mesures cumulees depuis le demarrage, une fois par seconde (tableau de bord) et a l'arret (bilan). */
+static void log_stats(rt_task_t *const *tasks, int nt) {
     net_stats_t s;
-    sigemptyset(&set); sigaddset(&set, SIGINT); sigaddset(&set, SIGTERM);
-    sigwait(&set, &sig);
-    atomic_store(&stop, 1);
-    for (int i = 0; i < nq; i++) queue_close(queues[i]);
     for (int i = 0; i < nt; i++) {
         rt_task_t *t = tasks[i];
         pthread_mutex_lock(&t->mu);
@@ -83,9 +79,19 @@ int node_wait(queue_t *const *queues, int nq, rt_task_t *const *tasks, int nt) {
                  msf(t->c_sum / k), msf(t->c_max), msf(t->r_sum / k), msf(t->r_max), t->misses);
         pthread_mutex_unlock(&t->mu);
     }
-    net_stats(&s);                               /* avant l'arret : ne compte pas les adieux aux noeuds deja partis */
+    net_stats(&s);
     node_log("NET", "sent=%ld,received=%ld,dropped=%ld,invalid=%ld,lat_avg=%.3f,lat_max=%.3f",
              s.sent, s.received, s.dropped, s.invalid, s.lat_avg_ms, s.lat_max_ms);
+}
+
+int node_wait(queue_t *const *queues, int nq, rt_task_t *const *tasks, int nt) {
+    sigset_t set;
+    const struct timespec second = { .tv_sec = 1 };
+    sigemptyset(&set); sigaddset(&set, SIGINT); sigaddset(&set, SIGTERM);
+    while (sigtimedwait(&set, NULL, &second) < 0) log_stats(tasks, nt);
+    atomic_store(&stop, 1);
+    for (int i = 0; i < nq; i++) queue_close(queues[i]);
+    log_stats(tasks, nt);
     queue_close(&logq);
     pthread_join(log_th, NULL);
     _exit(0);                                    /* les threads encore endormis n'ont rien a sauvegarder */

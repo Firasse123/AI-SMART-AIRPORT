@@ -22,6 +22,6 @@ void node_init(char self, void (*on_msg)(const msg_t *));
 void node_log(const char *fact, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void node_send(char dest, msg_type_t t, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 void node_work(const rt_def_t *def);        /* consomme C si RT_BURN est actif */
-/* Attend SIGINT ou SIGTERM, ferme les files, ecrit le bilan des taches et du reseau. */
+/* Attend SIGINT ou SIGTERM en publiant les mesures chaque seconde, puis ferme les files et ecrit le bilan. */
 int  node_wait(queue_t *const *queues, int nq, rt_task_t *const *tasks, int nt);
 #endif
