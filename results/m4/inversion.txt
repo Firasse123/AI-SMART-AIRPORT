@@ -1,0 +1,3 @@
+Inversion de priorite (SCHED_FIFO, coeur 0)
+  mutex ordinaire            reponse de l'alerte :  109.2 ms   (deadline 50 ms : DEPASSEE)
+  mutex avec heritage        reponse de l'alerte :    9.2 ms   (deadline 50 ms : respectee)
