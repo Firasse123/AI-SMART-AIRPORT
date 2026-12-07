@@ -17,7 +17,7 @@ typedef struct {
     uint64_t asked;                         /* derniere demande de prediction */
 } slot_t;
 
-#define REFRESH_MIN 5                       /* un avion qui attend une porte est reevalue toutes les 5 minutes */
+#define REFRESH_MIN 5                       /* un avion qui attend une porte est reevalue apres 5 minutes au moins */
 
 static slot_t slots[MAX_ACTIVE];
 static pthread_mutex_t mu;                  /* protege slots ; toujours pris AVANT le verrou des portes */
@@ -91,10 +91,16 @@ static void flight_body(void *arg) {
     (void)arg;
     node_work(flt.def);
     while (!queue_try_pop(&arrivals, &it)) arrival(&it);
-    pthread_mutex_lock(&mu);
+    /* Une seule reevaluation par periode de la tache AI, la plus ancienne d'abord. Sans cette limite, la
+     * charge de B grandirait avec le nombre d'avions en attente jusqu'a affamer les escales. */
+    static uint64_t last;
     uint64_t now = mono_ns();
+    if (now - last < (uint64_t)TASKS[AI].period_ms * MS) return;
+    pthread_mutex_lock(&mu);
+    slot_t *old = NULL;
     for (int i = 0; i < MAX_ACTIVE; i++)
-        if (slots[i].state == WAITING && (double)(now - slots[i].asked) >= REFRESH_MIN * min_ns) ask_prediction(&slots[i], 1);
+        if (slots[i].state == WAITING && (!old || slots[i].asked < old->asked)) old = &slots[i];
+    if (old && (double)(now - old->asked) >= REFRESH_MIN * min_ns) { ask_prediction(old, 1); last = now; }
     pthread_mutex_unlock(&mu);
 }
 
