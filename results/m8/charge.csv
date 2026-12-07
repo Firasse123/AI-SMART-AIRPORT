@@ -1,0 +1,6 @@
+essai,avions,messages,e2e_max,e2e_hors,secours,ALR_n,ALR_r_max,ALR_fautes,FLT_n,FLT_r_max,FLT_fautes,DEC_n,DEC_r_max,DEC_fautes,GND_n,GND_r_max,GND_fautes,AI_n,AI_r_max,AI_fautes
+"normal, machine libre",5,110,74.8,0,0,3,0.1,0,237,0.7,0,102,0.5,0,117,0.7,0,115,0.9,0
+charge x1,5,119,164.4,0,0,3,5.0,0,251,20.9,0,108,35.4,0,125,63.4,0,128,132.5,0
+charge x2,10,273,293.2,0,27,3,5.0,0,600,21.3,0,239,59.4,0,300,66.8,0,360,474.5,36
+charge x4,20,593,415.3,21,60,3,5.0,0,1204,26.1,0,554,197.1,33,602,643.2,12,738,1546.1,77
+charge x1 sans B,5,41,261.2,0,15,3,5.0,0,246,21.1,0,66,51.0,0,123,53.5,0,0,0,0
