@@ -1,14 +1,14 @@
 
 6 avions, 100 scénarios (moyennes)         fixe       IA   IA meilleure / égale / pire   p
-  pire retard (min)                    54.3     52.3       16 / 82 / 2   0.001
-  retard total (min)                  128.3    128.4        5 / 89 / 6   1.000
+  pire retard (min)                    54.3     52.3       22 / 70 / 8   0.016
+  retard total (min)                  128.3    128.8        5 / 85 / 10   0.302
   vols en retard (>= 15 min)            3.0      3.0        0 / 100 / 0   1.000
-  événement -> décision (ms)           46.4     47.0       48 / 0 / 52   0.764
+  événement -> décision (ms)           48.6     48.4       57 / 0 / 43   0.193
   deadlines ratées                      0.0      0.0        0 / 100 / 0   1.000
 
 10 avions, 100 scénarios (moyennes)         fixe       IA   IA meilleure / égale / pire   p
-  pire retard (min)                   130.4    130.7       20 / 57 / 23   0.761
-  retard total (min)                  531.3    535.1       15 / 54 / 31   0.026
+  pire retard (min)                   130.5    127.3       47 / 21 / 32   0.115
+  retard total (min)                  532.2    539.1       33 / 15 / 52   0.050
   vols en retard (>= 15 min)            7.0      7.0        0 / 100 / 0   1.000
-  événement -> décision (ms)           42.6     42.3       46 / 1 / 53   0.547
+  événement -> décision (ms)           47.6     47.6       51 / 0 / 49   0.920
   deadlines ratées                      0.0      0.0        0 / 100 / 0   1.000

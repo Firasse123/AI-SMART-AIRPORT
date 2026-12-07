@@ -41,9 +41,10 @@ venv:
 train:
 	$(PY) ai/generate.py && $(PY) ai/train.py
 
-test: $(TESTS)
+test: $(TESTS) $(BINS)
 	@set -e; for t in $(TESTS); do ./$$t; done
 	@python3 lab/sched.py --test
+	@python3 tests/test_system.py
 
 clean:
 	rm -rf bin out
@@ -55,3 +56,10 @@ sched: bin/rt_sched
 	for f in 1.0 1.4 1.8 1.9 2.0 2.2 2.4; do for p in RM DM EDF; do ./bin/rt_sched $$p $$f 10 results/m5/charge_reelle.csv; done; done
 	$(PY) lab/sched.py
 .PHONY: sched
+
+# Demonstration et essais de charge (root : SCHED_FIFO)
+demo: all
+	python3 dashboard.py
+load: all
+	$(PY) lab/load_test.py
+.PHONY: demo load
