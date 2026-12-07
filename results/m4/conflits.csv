@@ -1,0 +1,6 @@
+experience,version,essais,resultat
+portes,sans protection,1000,1 conflits
+portes,sans protection (fenetre 50 us),1000,1000 conflits
+portes,semaphore + mutex (fenetre 50 us),1000,0 conflits
+equipes,compteur sans protection,400,8 simultanees
+equipes,moniteur,400,3 simultanees
