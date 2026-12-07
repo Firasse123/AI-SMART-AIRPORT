@@ -1,5 +1,7 @@
+#define _GNU_SOURCE
 #include "queue.h"
 #include <errno.h>
+#include <time.h>
 #include "rt.h"
 
 void queue_init(queue_t *q) {
@@ -31,6 +33,14 @@ static int take(queue_t *q, item_t *it) {
 
 int queue_pop(queue_t *q, item_t *it) {
     while (sem_wait(&q->items)) if (errno != EINTR) return -1;
+    return take(q, it);
+}
+int queue_pop_until(queue_t *q, item_t *it, uint64_t limit) {
+    struct timespec ts = { .tv_sec = (time_t)(limit / (1000 * MS)), .tv_nsec = (long)(limit % (1000 * MS)) };
+    while (sem_clockwait(&q->items, CLOCK_MONOTONIC, &ts)) {
+        if (errno == ETIMEDOUT) return 1;
+        if (errno != EINTR) return -1;
+    }
     return take(q, it);
 }
 int queue_try_pop(queue_t *q, item_t *it) { return sem_trywait(&q->items) ? -1 : take(q, it); }

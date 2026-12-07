@@ -1,19 +1,27 @@
 CC     = gcc
 CFLAGS = -std=gnu11 -Wall -Wextra -Wshadow -O2 -g -pthread -Icommon -Isim
 LDLIBS = -lm
-COMMON = common/msg.c
 HDR    = $(wildcard common/*.h sim/*.h nodes/*.h tests/*.h lab/*.h)
 
-BINS  = bin/injector bin/rt_demo bin/race_demo bin/inversion_demo bin/rt_sched
-TESTS = bin/test_msg bin/test_model bin/test_rt bin/test_sync
+NODES = bin/node_a bin/node_b bin/node_c bin/node_d
+BINS  = bin/injector bin/rt_demo bin/race_demo bin/inversion_demo bin/rt_sched bin/net_bench $(NODES)
+TESTS = bin/test_msg bin/test_model bin/test_rt bin/test_sync bin/test_net
 
 all: $(BINS)
 
-bin/injector: sim/injector.c sim/scenario.c $(COMMON)
+NET = common/net.c common/queue.c common/rt.c common/msg.c
+NODE = nodes/node.c common/flights.c $(NET)
+bin/injector: sim/injector.c sim/scenario.c $(NET)
+bin/node_a: nodes/node_a.c common/gates.c $(NODE)
+bin/node_b: nodes/node_b.c common/model.c $(NODE)
+bin/node_c: nodes/node_c.c common/model.c $(NODE)
+bin/node_d: nodes/node_d.c common/pool.c $(NODE)
 bin/test_msg: tests/test_msg.c common/msg.c
 bin/test_model: tests/test_model.c common/model.c
 bin/test_rt: tests/test_rt.c common/rt.c common/queue.c common/msg.c
 bin/test_sync: tests/test_sync.c common/gates.c common/pool.c common/rt.c
+bin/test_net: tests/test_net.c $(NET)
+bin/net_bench: lab/net_bench.c $(NET)
 bin/race_demo: lab/race_demo.c common/gates.c common/pool.c common/rt.c
 bin/inversion_demo: lab/inversion_demo.c common/rt.c
 bin/rt_sched: lab/rt_sched.c common/rt.c

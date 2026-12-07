@@ -17,6 +17,12 @@ static const rt_def_t TASKS[NB_TASKS] = {
     [AI]  = { "AI",  "prediction du risque",       "moyenne",  SPORADIC,  200, 200, 20, 70 },
 };
 
+/* Si le noeud IA n'a pas repondu dans ce delai, le noeud C decide seul avec une regle simple. */
+#define GUARD_MS     150
+/* Exigence de bout en bout : avion annonce -> decision recue par A. Pire cas calcule sur un coeur :
+ * 100 (attente de FLT) + 25 (R de FLT) + 150 (garde) + 40 (R de DEC) = 315 ms, hors reseau. */
+#define E2E_MS       350
+
 /* Les travaux d'escale (guides par l'IA) vivent dans une bande basse : le risque change l'ordre
  * ENTRE les vols, jamais l'ordre entre un vol et une tache ci-dessus. */
 #define PRIO_JOB_MIN 10

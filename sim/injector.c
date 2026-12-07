@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
+#include "net.h"
 #include "scenario.h"
 
 int main(int argc, char **argv) {
@@ -26,6 +27,7 @@ int main(int argc, char **argv) {
     int n = scenario_load(path, over, n_over, load, ev);
     if (n <= 0) return 1;
     printf("Scenario %s : %d evenements, 1 minute simulee = %g ms\n", path, n, min_ms);
+    if (!dry && net_start('S', NULL)) return 1;
     struct timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
     for (int i = 0; i < n; i++) {
@@ -37,6 +39,14 @@ int main(int argc, char **argv) {
         printf("%02d:%02d  -> %c  %-10s %s\n", ev[i].minute / 60, ev[i].minute % 60,
                event_target(ev[i].type), msg_name(ev[i].type), ev[i].body);
         fflush(stdout);
+        msg_t m;
+        if (!dry && (msg_make(&m, ev[i].type, "SIM", "%s", ev[i].body) || net_send(event_target(ev[i].type), &m)))
+            fprintf(stderr, "evenement perdu : %s\n", ev[i].body);
     }
-    return 0;
+    if (dry) return 0;
+    net_stop();                                /* attend que tout soit parti */
+    net_stats_t st;
+    net_stats(&st);
+    if (st.dropped) fprintf(stderr, "%ld evenement(s) non livre(s) : les noeuds tournent-ils ?\n", st.dropped);
+    return st.dropped != 0;
 }
