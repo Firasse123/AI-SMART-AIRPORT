@@ -4,14 +4,16 @@ LDLIBS = -lm
 COMMON = common/msg.c
 HDR    = $(wildcard common/*.h sim/*.h nodes/*.h tests/*.h lab/*.h)
 
-BINS  = bin/injector
-TESTS = bin/test_msg bin/test_model
+BINS  = bin/injector bin/rt_demo
+TESTS = bin/test_msg bin/test_model bin/test_rt
 
 all: $(BINS)
 
 bin/injector: sim/injector.c sim/scenario.c $(COMMON)
 bin/test_msg: tests/test_msg.c common/msg.c
 bin/test_model: tests/test_model.c common/model.c
+bin/test_rt: tests/test_rt.c common/rt.c common/queue.c common/msg.c
+bin/rt_demo: lab/rt_demo.c common/rt.c common/queue.c common/model.c common/msg.c
 
 $(BINS) $(TESTS): $(HDR) | bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDLIBS)
