@@ -5,21 +5,31 @@ COMMON = common/msg.c
 HDR    = $(wildcard common/*.h sim/*.h nodes/*.h tests/*.h lab/*.h)
 
 BINS  = bin/injector
-TESTS = bin/test_msg
+TESTS = bin/test_msg bin/test_model
 
 all: $(BINS)
 
 bin/injector: sim/injector.c sim/scenario.c $(COMMON)
 bin/test_msg: tests/test_msg.c common/msg.c
+bin/test_model: tests/test_model.c common/model.c
 
 $(BINS) $(TESTS): $(HDR) | bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDLIBS)
 bin:
 	@mkdir -p bin out
 
+PY = .venv/bin/python
+
+venv:
+	python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+
+# Regenere les donnees, entraine le modele et exporte ses poids en C
+train:
+	$(PY) ai/generate.py && $(PY) ai/train.py
+
 test: $(TESTS)
 	@set -e; for t in $(TESTS); do ./$$t; done
 
 clean:
 	rm -rf bin out
-.PHONY: all test clean
+.PHONY: all venv train test clean
