@@ -1,0 +1,8 @@
+# Six avions pour trois portes, trois equipes et deux camions. Les vols les moins menaces
+# se posent en premier : l'ordre d'arrivee et l'ordre de risque s'opposent.
+10:35 ARRIVAL flight=TU704 delay=0
+10:36 ARRIVAL flight=TU702 delay=6
+10:37 ARRIVAL flight=LH320 delay=0
+10:38 ARRIVAL flight=TU703 delay=13
+10:39 ARRIVAL flight=AF118 delay=0
+10:40 ARRIVAL flight=TU701 delay=20
