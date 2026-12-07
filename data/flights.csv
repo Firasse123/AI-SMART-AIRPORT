@@ -1,0 +1,7 @@
+# vol,arrivee,depart,passagers,bagages,carburant_t,porte_prevue   (donnees fictives)
+TU701,10:20,11:35,240,200,12,G12
+TU702,10:30,11:30,120,80,6,G12
+TU703,10:25,11:30,180,140,9,G15
+TU704,10:35,11:25,90,50,5,G15
+AF118,10:40,11:50,200,170,10,G12
+LH320,10:45,11:45,160,120,8,G18
