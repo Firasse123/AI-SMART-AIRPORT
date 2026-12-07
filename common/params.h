@@ -10,6 +10,10 @@
 #define NB_CREWS        3      /* equipes bagages */
 #define NB_TRUCKS       2      /* camions de carburant */
 
+/* Anti-famine : chaque minute d'attente ajoute ce score a la priorite d'un vol.
+ * Un vol sans risque finit donc par passer devant un vol critique arrive 100 min apres lui. */
+#define AGING_PER_MIN   0.01
+
 /* Durees : fixe + variable */
 #define DEBOARD_BASE    4.0
 #define DEBOARD_PAX     0.05   /* par passager */
