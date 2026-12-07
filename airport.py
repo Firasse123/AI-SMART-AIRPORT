@@ -13,6 +13,8 @@ Bibliothèque standard seulement. Réutilisé par dashboard.py, tests/test_syste
 import argparse
 import os
 import re
+import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -27,14 +29,17 @@ def define(name, path="common/params.h"):
     return float(re.search(rf"#define\s+{name}\s+([\d.]+)", (ROOT / path).read_text(encoding="utf8"))[1])
 
 
+# Un kill doit aussi arrêter les nœuds : SIGTERM devient une sortie normale, qui exécute les « finally ».
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+
 LATE_MIN = define("LATE_MIN")
 
 
 class Airport:
     """Les quatre processus. Chaque ligne de leur journal devient un dictionnaire dans self.facts."""
 
-    def __init__(self, policy="ai", min_ms=50, port_base=5601, cpu=None, burn=0, without="", on_fact=None):
-        self.facts, self.lock, self.min_ms, self.on_fact = [], threading.Lock(), min_ms, on_fact
+    def __init__(self, policy="ai", min_ms=50, port_base=5601, cpu=None, burn=0, without=""):
+        self.facts, self.lock, self.min_ms = [], threading.Lock(), min_ms
         self.origin = None                       # (temps réel, minute simulée) du premier événement
         self.env = {**os.environ, "POLICY": policy, "MIN_MS": str(min_ms), "PORT_BASE": str(port_base), "RT_BURN": str(burn)}
         if cpu is not None:
@@ -73,10 +78,7 @@ class Airport:
             ts, node, fact, *rest = line.rstrip("\n").split(" ", 3)
             f = dict(kv.split("=", 1) for kv in re.split(r",(?=\w+=)", rest[0]) if "=" in kv) if rest else {}
             f.update(ts=int(ts) / 1e6, node=node, fact=fact)
-            with self.lock:
-                self.facts.append(f)
-            if self.on_fact:
-                self.on_fact(f)
+            self._add(f)
 
     def all(self, *kinds):
         with self.lock:
@@ -102,13 +104,22 @@ class Airport:
                 continue
             now = time.time()
             self.origin = self.origin or (now, int(m[1]) * 60 + int(m[2]))
-            f = {"ts": now, "node": "SIM", "fact": "EVENT", "type": m[4], "body": m[5]}
-            with self.lock:
-                self.facts.append(f)
-            if self.on_fact:
-                self.on_fact(f)
+            self._add({"ts": now, "node": "SIM", "fact": "EVENT", "type": m[4], "body": m[5]})
         if p.wait():
             raise RuntimeError("l'injecteur a échoué")
+
+    def send(self, kind, body=""):
+        """Envoie un seul événement à chaud (boutons du tableau de bord)."""
+        node = "A" if kind in ("ARRIVAL", "GATE_DOWN") else "D"
+        host, port = self.env.get(f"NODE_{node}", f"127.0.0.1:{int(self.env['PORT_BASE']) + ord(node) - ord('A')}").rsplit(":", 1)
+        now = time.time()
+        with socket.create_connection((host, int(port)), 1) as s:
+            s.sendall(f"{int(now * 1000)};{kind};SIM;{int(now * 1e9)};{body}\n".encode())
+        self._add({"ts": now, "node": "SIM", "fact": "EVENT", "type": kind, "body": body})
+
+    def _add(self, f):
+        with self.lock:
+            self.facts.append(f)
 
     def finished(self):
         """Tous les avions annoncés et acceptés sont repartis."""
@@ -163,7 +174,7 @@ def metrics(a):
     late = [float(f["late"]) for f in dep]
     e2e = [float(f["e2e_ms"]) for f in a.all("DECIDED")]
     tasks = {f["name"]: f for f in a.all("TASK")}
-    net = a.all("NET")
+    net = {f["node"]: f for f in a.all("NET")}.values()          # dernières valeurs cumulées de chaque nœud
     return {
         "flights": len(dep), "late_flights": sum(x >= LATE_MIN for x in late), "late_total": sum(late),
         "late_max": max(late, default=0), "e2e_avg": sum(e2e) / len(e2e) if e2e else 0, "e2e_max": max(e2e, default=0),
