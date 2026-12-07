@@ -20,6 +20,7 @@ typedef struct {
 void queue_init(queue_t *q);
 int  queue_push(queue_t *q, const msg_t *m);   /* jamais bloquant : -1 si la file est pleine ou fermee */
 int  queue_pop(queue_t *q, item_t *it);        /* attend ; -1 quand la file est fermee et vide */
+int  queue_pop_until(queue_t *q, item_t *it, uint64_t limit_ns);   /* 1 si la date est atteinte sans message */
 int  queue_try_pop(queue_t *q, item_t *it);    /* -1 si vide */
 void queue_close(queue_t *q);
 #endif
