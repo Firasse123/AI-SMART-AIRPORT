@@ -1,6 +1,7 @@
 /* Noeud C - Decision. Une seule tache, DEC (sporadique), qui suit chaque vol :
  *   risque recu -> demande de porte -> porte obtenue -> debut de l'escale -> fin -> porte liberee.
  * Delai de garde : sans reponse de B en GUARD_MS, une regle simple remplace l'IA. L'aeroport continue. */
+#include <stdlib.h>
 #include <string.h>
 #include "model.h"
 #include "node.h"
@@ -18,7 +19,11 @@ static rt_task_t dec;
 
 static void on_msg(const msg_t *m) { if (queue_push(&q, m)) node_log("FULL", "type=%s", msg_name(m->type)); }
 
-static double priority(double risk) { (void)risk; return 0; }       /* ordre d'arrivee */
+/* POLICY=ai : la priorite d'un vol est son risque. POLICY=fixed : toutes egales, donc ordre d'arrivee.
+ * Cette priorite ordonne les VOLS entre eux (portes, equipes, camions). Elle ne touche jamais aux taches
+ * temps reel, dont les priorites fixes garantissent les deadlines (common/tasks.h). */
+static int use_ai = 1;
+static double priority(double risk) { return use_ai ? risk : 0; }
 
 static void reset(int i, const char *name) {
     memset(&vol[i], 0, sizeof vol[i]);
@@ -119,6 +124,8 @@ static void *dec_task(void *arg) {
 
 int main(void) {
     pthread_t th;
+    const char *policy = getenv("POLICY");
+    use_ai = !policy || strcmp(policy, "fixed");
     queue_init(&q);
     rt_task_init(&dec, &TASKS[DEC]);
     node_init('C', on_msg);
