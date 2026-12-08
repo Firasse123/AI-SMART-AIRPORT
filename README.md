@@ -38,6 +38,7 @@ python3 airport.py --without B                       # le nœud IA est en panne
 | `ai/` | génération des données, entraînement, export du modèle en C |
 | `lab/` | expériences : concurrence, inversion de priorité, RM/DM/EDF, réseau, politiques, charge |
 | `tests/` | tests unitaires et test du système complet |
+| `presentation/` | présentation web de la soutenance ; `build.py` la met à jour depuis le projet, `record.py` enregistre les démos |
 | `results/` | mesures et figures citées dans le rapport |
 | `airport.py`, `dashboard.py`, `web/` | lanceur et tableau de bord |
 
