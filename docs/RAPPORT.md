@@ -25,6 +25,27 @@ La dernière ligne est volontairement dans ce tableau : nous avons mesuré le b�
 **Question posée à l'IA** : cet avion va-t-il repartir avec 15 minutes de retard ou plus ?
 **Décision du système** : dans quel ordre attribuer 3 portes, 3 équipes bagages et 2 camions.
 
+Le système manipule les entités suivantes :
+
+| Entité | Données | Nœud |
+|---|---|---|
+| Vol | arrivée et départ prévus, passagers, bagages, carburant, porte prévue | A |
+| 3 portes | G12 et G15 au contact, G18 éloignée (navette, +6 min) | A |
+| 3 équipes bagages, 2 camions de carburant | libres ou occupés | D |
+| Contexte | file de sécurité, pluie | D |
+
+Il réagit à ces événements, du plus urgent au moins urgent :
+
+| Événement | Traitement |
+|---|---|
+| `GATE_DOWN` : porte en panne | immédiat, deadline de 50 ms |
+| `ARRIVAL` : avion posé, avec son retard | rapide : prédiction, puis décision |
+| `SEC_QUEUE`, `WEATHER`, `CREW_DOWN`, `TRUCK_DOWN` | recalcul périodique du contexte |
+
+**Scénario de référence** : la porte G12 tombe en panne, 150 personnes attendent à la sécurité, et TU701
+(240 passagers) se pose avec 25 min de retard. **Résultat** : G12 est retirée, l'IA estime le risque à 0,95, TU701 reçoit
+G15 et repart avec 28,5 min de retard.
+
 ![Architecture : quatre nœuds et leurs messages](images/architecture.png)
 
 Durée d'une escale = débarquement + max(bagages, carburant) + embarquement. Les formules sont dans un seul
@@ -51,13 +72,19 @@ d'opérations, exportée en C pur, donc de durée prévisible. Un test vérifie 
 risque à 10⁻⁹ près.
 
 ## 3. Tâches temps réel
-| Tâche | Rôle | Type | T | D | C | Priorité |
-|---|---|---|---:|---:|---:|---:|
-| **ALR** | retirer une porte en panne | sporadique | 500 ms | 50 ms | 5 ms | 90 |
-| **FLT** | surveiller les vols | périodique | 100 ms | 100 ms | 20 ms | 80 |
-| **DEC** | décider | sporadique | 200 ms | 100 ms | 15 ms | 78 |
-| **GND** | surveiller le sol | périodique | 200 ms | 150 ms | 20 ms | 75 |
-| **AI** | prédire le risque | sporadique | 200 ms | 200 ms | 20 ms | 70 |
+Chaque tâche a une période T, une deadline D et un temps d'exécution C :
+
+| Tâche | Rôle | Type | T (ms) | D (ms) | C (ms) | Priorité | Criticité |
+|---|---|---|---:|---:|---:|---:|---|
+| **ALR** | retirer une porte en panne | sporadique | 500 | 50 | 5 | 90 | critique |
+| **FLT** | surveiller les vols | périodique | 100 | 100 | 20 | 80 | haute |
+| **DEC** | décider | sporadique | 200 | 100 | 15 | 78 | haute |
+| **GND** | surveiller le sol | périodique | 200 | 150 | 20 | 75 | moyenne |
+| **AI** | prédire le risque | sporadique | 200 | 200 | 20 | 70 | moyenne |
+| Escales | travaux de chaque vol | apériodique | – | – | – | 10 à 30 | guidée par l'IA |
+
+Pour une tâche sporadique, T est l'intervalle minimal supposé entre deux événements. ALR est la plus critique : en
+retard, elle laisserait un avion partir vers une porte en panne. AI l'est moins, car une règle simple peut la remplacer.
 
 Les threads POSIX utilisent `SCHED_FIFO`, des réveils à date absolue, la mémoire verrouillée et des
 mutex à héritage de priorité. C est un pire cas supposé, volontairement large : le vrai calcul prend moins de 1 ms.
@@ -66,6 +93,8 @@ Cinq tâches et quatre threads de fond sur un seul cœur, 10 s : **0 deadline ra
 sans**.
 
 ## 4. Synchronisation
+Trois sortes de ressources sont partagées entre threads :
+
 | Ressource | Protection | Raison |
 |---|---|---|
 | Portes | sémaphore compteur + mutex | compter les portes libres ; rendre indivisible « choisir puis marquer » |
@@ -84,10 +113,31 @@ L'erreur est rare sans l'attente ajoutée : c'est ce qui la rend dangereuse. L'h
 l'alerte attend 9 ms au lieu de 109 ms quand une tâche lente tient le verrou.
 
 ## 5. RM, DM et EDF
-**Exemple à la main** : ALR (C 5, T 100, D 20), FLT (20, 50, 50), GND (10, 100, 100). U = 0,55.
+**Exemple à la main** (durées en ms, toutes les tâches activées à t = 0) :
 
-- RM place FLT devant ALR : R(ALR) = 5 + 20 = **25 ms > 20, deadline ratée**.
-- DM place ALR devant : R = 5, 25 et 35 ms, tout passe. EDF aussi.
+| Tâche | C | T | D | Rang RM | Rang DM |
+|---|---:|---:|---:|---:|---:|
+| ALR | 5 | 100 | 20 | 2 | 1 |
+| FLT | 20 | 50 | 50 | 1 | 2 |
+| GND | 10 | 100 | 100 | 3 | 3 |
+
+U = 5/100 + 20/50 + 10/100 = 0,55. La borne de Liu et Layland (0,78 pour 3 tâches) ne s'applique pas, car ALR a
+D < T. On calcule donc le temps de réponse, en répétant R = C + Σ ⌈R / Tj⌉ × Cj sur les tâches plus
+prioritaires jusqu'à ce que R ne change plus.
+
+**RM** (la plus petite période d'abord) :
+
+- FLT : R = 20 ≤ 50.
+- ALR : 5 → 5 + ⌈5/50⌉ × 20 = 25 → 5 + ⌈25/50⌉ × 20 = 25. **25 > 20 : deadline ratée**.
+- GND : 10 → 10 + 20 + 5 = 35 → 10 + ⌈35/50⌉ × 20 + ⌈35/100⌉ × 5 = 35 ≤ 100.
+
+**DM** (la plus petite deadline d'abord) :
+
+- ALR : R = 5 ≤ 20.
+- FLT : 20 → 20 + ⌈20/100⌉ × 5 = 25 → 25 ≤ 50.
+- GND : 10 → 10 + 5 + 20 = 35 → 10 + ⌈35/100⌉ × 5 + ⌈35/50⌉ × 20 = 35 ≤ 100. **Tout passe.**
+
+**EDF** : à t = 0, les deadlines sont 20, 50 et 100, donc le même ordre que DM. **Tout passe.**
 
 ![Diagramme temporel](../results/m5/gantt_exemple.png)
 
@@ -122,8 +172,30 @@ L'IA protège un peu les vols les plus menacés, aux dépens des autres. Elle ne
 nombre de vols en retard. Quand les trois portes sont prises, l'attente (environ 40 min) dépasse la marge d'un vol,
 quel que soit l'ordre. L'ordre de passage répartit les ressources, il n'en crée pas.
 
+**Effet sur les temps de réponse** :
+
+| Mesure | Ordre d'arrivée | IA |
+|---|---:|---:|
+| Événement → décision, moyenne sur 100 scénarios de 6 avions | 48,6 ms | 48,4 ms |
+| Réponse maximale de FLT (D = 100 ms), un cœur chargé | 22,6 ms | 20,8 ms |
+| Réponse maximale de DEC (D = 100 ms), un cœur chargé | 50,1 ms | 50,2 ms |
+| Réponse maximale de GND (D = 150 ms), un cœur chargé | 66,3 ms | 65,4 ms |
+| Réponse maximale de AI (D = 200 ms), un cœur chargé | **359,7 ms** | **358,2 ms** |
+| Attente d'une porte pour TU701, scénario `conflit` (temps simulé) | 55 min | **31 min** |
+
+L'IA ne change pas les temps de réponse des tâches : l'écart de 0,2 ms peut venir du hasard (p = 0,19). C'est voulu,
+puisque leurs priorités sont fixes. Elle change le moment où un vol menacé obtient sa porte. Une priorité intelligente
+n'est donc pas une garantie de deadline : AI rate des deadlines avec les deux politiques, et c'est la règle de secours qui
+garde la décision dans les temps.
+
 ## 7. Distribution
-Quatre processus communiquent par TCP. Chaque message a un identifiant, un type, une origine et un horodatage.
+Quatre processus communiquent par TCP. Chaque message a un identifiant, un type, une origine, un horodatage en
+nanosecondes et des données :
+
+```
+7;ARRIVAL;SIM;1765…;flight=TU701,delay=25
+```
+
 Une tâche temps réel dépose son message dans une file et repart : elle n'attend jamais le réseau. Les adresses se
 règlent par variables d'environnement, pour placer les nœuds sur plusieurs machines.
 
@@ -140,7 +212,25 @@ Le système échange quelques dizaines de messages par seconde, loin de la satur
 ## 8. Intégration
 ![Tableau de bord](images/tableau-de-bord.png)
 
-Essais sur **un seul cœur**, chaque tâche consommant réellement son temps C. Temps de réponse maximal en ms :
+**Chronologie du scénario de référence**, extrait d'une exécution réelle :
+
+| Temps | Nœud | Fait |
+|---:|---|---|
+| 0,0 ms | injecteur | `GATE_DOWN` G12 |
+| 0,1 ms | A | alerte traitée en 0,023 ms : G12 ne sera plus attribuée |
+| 100,5 ms | injecteur | `SEC_QUEUE` 150 personnes |
+| 177,2 ms | D | file prise en compte au réveil suivant de GND |
+| 350,3 ms | injecteur | `ARRIVAL` TU701, retard de 25 min |
+| 375,9 ms | A | TU701 relevé au réveil suivant de FLT |
+| 377,0 ms | B | risque estimé : 0,954 |
+| 378,0 ms | C | **décision** : priorité 0,95 |
+| 378,8 ms | A | porte **G15** à la place de G12 |
+| 4 278,6 ms | D | départ, avec 28,5 min de retard |
+
+De l'arrivée de l'avion à la décision : **28 ms**, dont 25 ms à attendre le réveil de FLT. Cette attente varie de 0 à
+100 ms selon l'instant d'arrivée.
+
+**Essais de charge** sur **un seul cœur**, chaque tâche consommant réellement son temps C. Temps de réponse maximal en ms :
 
 | Essai | ALR (50) | FLT (100) | DEC (100) | GND (150) | AI (200) | Décision (350) |
 |---|---:|---:|---:|---:|---:|---:|
