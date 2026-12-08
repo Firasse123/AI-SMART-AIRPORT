@@ -231,8 +231,8 @@ iframe { position:absolute; left:84px; top:130px; width:1432px; height:666px; bo
 
 <script src="model.js"></script>
 <script>
-/* Noms des six membres, dans l'ordre de passage. Laisser "" pour ne rien afficher. */
-const TEAM = ["", "", "", "", "", ""];
+/* Noms des six membres, dans l'ordre de passage. */
+const TEAM = ["Youssef Chkili", "Aziz Kchaou", "Youssef Gargouri", "Mohamed Dhia Selmi", "Yasser Chkouet", "Firas Guizani"];
 const PARTS = ["Le problème", "Architecture", "Intelligence artificielle", "Tâches et synchronisation", "Ordonnancement", "Démo et bilan"];
 
 const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
@@ -244,7 +244,7 @@ const at = (e, x, y, r = 0, k = 1) => e.style.transform = `translate(${x}px,${y}
 const SHOW = {};                                     // ce que fait une diapositive à chaque étape
 const newPlane = () => add(svg("g", { class: "plane" }), svg("path", { d: $("plane").getAttribute("d") }));
 
-$("team").textContent = TEAM.filter(Boolean).join(", ");
+$("team").textContent = TEAM.map(n => n.replaceAll(" ", " ")).join(", ");
 
 /* 1 : six avions, trois portes */
 {
@@ -342,7 +342,7 @@ $("team").textContent = TEAM.filter(Boolean).join(", ");
 
 /* Navigation */
 const first = PARTS.map((_, p) => slides.findIndex(s => +s.dataset.part === p)), LEFT = 60, WIDE = 1480, X = i => LEFT + 14 + i * (WIDE - 60) / (slides.length - 1);
-PARTS.forEach((name, p) => { const b = document.createElement("button"); b.textContent = TEAM[p] ? `${name}, ${TEAM[p]}` : name; b.style.left = [60, 262, 466, 786, 1126, 1372][p] + "px"; b.onclick = () => go(first[p]); $("run").append(b); });
+PARTS.forEach((name, p) => { const b = document.createElement("button"); b.textContent = name; b.style.left = [60, 262, 466, 786, 1126, 1372][p] + "px"; b.onclick = () => go(first[p]); $("run").append(b); });
 const tabs = [...$("run").querySelectorAll("button")], tabX = [60, 262, 466, 786, 1126, 1372, 1570];
 let cur = -1, step = 0;
 const steps = i => +(slides[i].dataset.steps ?? 0);

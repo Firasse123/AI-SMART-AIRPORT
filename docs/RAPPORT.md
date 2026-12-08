@@ -2,7 +2,9 @@
 
 **Rapport technique, projet Systèmes temps réel, INSAT**
 
-Équipe : *noms à compléter*. Code : <https://github.com/Firasse123/AI-SMART-AIRPORT>
+Équipe : Firas Guizani, Aziz Kchaou, Youssef Gargouri, Youssef Chkili, Yasser Chkouet, Mohamed Dhia Selmi.
+
+Code : <https://github.com/Firasse123/AI-SMART-AIRPORT>
 
 ## Résumé
 Entre son arrivée et son départ, un avion partage des portes, des équipes bagages et des camions de
