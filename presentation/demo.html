@@ -1,0 +1,399 @@
+<!doctype html>
+<!-- Généré par build.py depuis web/index.html -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Smart Airport</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'><rect x='-50' y='-50' width='100' height='100' rx='18' fill='%23ffcb05'/><path transform='rotate(45) scale(.85)' d='M0-46C5-40 7-32 7-22V-8L46 16V24L7 12 5 33 18 42V47L0 43-18 47V42L-5 33-7 12-46 24V16L-7-8V-22C-7-32-5-40 0-46Z' fill='%2314202b'/></svg>">
+<style>
+/* Couleurs du terrain : panneaux jaunes, béton, balises bleues. Police : DIN, celle de la signalétique. */
+:root { --ink:#14202b; --soft:#526170; --page:#edf2f5; --line:#cfd8df; --sign:#ffcb05; --tarmac:#465561; --apron:#586874; --blue:#1a56c4;
+        --ok:#14734a; --warn:#8f5200; --bad:#b8231b; --ok-bg:#d8f0e3; --warn-bg:#ffe7b8; --bad-bg:#ffdcd8 }
+* { box-sizing:border-box }
+body { margin:0; background:var(--page); color:var(--ink); font:16px/1.4 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums }
+h1, h2, h3, p { margin:0 }
+h2 { font-size:20px; font-weight:600 } h3 { font-size:15px; font-weight:600; margin:22px 0 8px }
+
+header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 28px; padding:10px 24px 10px 0; background:#fff; border-bottom:1px solid var(--line) }
+.brand { display:flex; align-items:center; gap:12px; background:var(--sign); padding:9px 22px 9px 18px; margin:-10px 0; align-self:stretch; width:300px }
+.brand svg { width:34px; flex:none } h1 { font-size:21px; font-weight:700; line-height:1.1 }
+#nodes { display:flex; flex-wrap:wrap; gap:4px 18px } .node { display:inline-flex; gap:7px; align-items:center }
+.node i { width:10px; height:10px; border-radius:50%; background:#1fa56a } .node.off { color:var(--bad) } .node.off i { background:none; border:2px solid var(--bad) }
+#clock { font-size:36px; line-height:1; font-weight:600; margin-left:auto }
+
+.page { display:grid; grid-template-columns:300px minmax(0,1fr) }
+aside { background:#fff; border-right:1px solid var(--line); padding:20px 18px 28px }
+button, input, select { font:inherit; color:inherit; border-radius:6px; min-height:40px }
+button { border:1px solid var(--line); background:#fff; padding:7px 12px; text-align:left; cursor:pointer; width:100% }
+button:hover { border-color:var(--ink) } button:active { background:var(--page) }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+.stack { display:grid; gap:7px } h2 + .stack { margin-top:12px }
+.row { display:flex; gap:7px } .row > * { flex:1; min-width:0 } .row > button { flex:0 0 84px; text-align:center }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+button.main { display:grid; grid-template-columns:34px 1fr; gap:12px; align-items:center; background:var(--ink); border-color:var(--ink); color:#fff; padding:9px 12px; line-height:1.2; min-height:54px }
+button.main svg { width:34px; height:34px; border-radius:4px; background:var(--sign) } button.main:hover { background:#25384a } button.main:active { background:#000 }
+input, select { border:1px solid #93a1ad; background:#fff; padding:6px 8px; width:100% }
+.field { font-size:14px; color:var(--soft) } .field .row { margin-top:3px; color:var(--ink) }
+#error { color:var(--bad); min-height:1.4em; margin-top:10px }
+
+/* Le terrain */
+#field { display:block; width:100%; max-height:62vh; background:var(--tarmac) }
+#field text { font-family:inherit; fill:#fff }
+.paint { fill:none; stroke:var(--sign); stroke-width:3 }
+.stand.down .paint { stroke:#8c99a3 } .stand .cross { display:none; stroke:#ff6a5e; stroke-width:9; stroke-linecap:round } .stand.down .cross { display:inline }
+.stand .jet { stroke:#dfe6ea; stroke-width:13; transform:translateY(-34px); transition:transform .8s } .stand.busy .jet { transform:none }
+#field .code { fill:var(--ink); font-size:25px; font-weight:700 } #field .in { fill:var(--ink) }
+.stand.down .plate { fill:#ff8a80 }
+.plane path { fill:#fff; stroke:#1d2a35; stroke-width:1.5 } .plane .tag { transition:transform .8s } .plane rect { fill:#dfe6ea }
+#field .plane text { fill:var(--ink); font-size:16px; font-weight:600; text-anchor:middle }
+.plane.FAIBLE rect { fill:#a5e6c4 } .plane.MOYEN rect { fill:#ffd57a } .plane.CRITIQUE rect { fill:#ffa49c }
+.car { opacity:0; transition:opacity .5s, transform .8s; transform:translateY(40px) } .car.on { opacity:1; transform:none }
+#rain { display:none } .wet #rain { display:inline }
+
+.facts { display:flex; flex-wrap:wrap; gap:10px 34px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--line) }
+.facts span { display:block; color:var(--soft); font-size:14px } .facts b { font-weight:600; font-size:19px }
+.block { padding:22px 24px } .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border-top:1px solid var(--line) } .two > * + * { border-left:1px solid var(--line) }
+.scroll { overflow:auto; max-height:370px; margin-top:10px }
+table { border-collapse:collapse; width:100% } th { position:sticky; top:0; background:var(--page); text-align:left; font-weight:400; font-size:14px; color:var(--soft) }
+th, td { padding:8px 18px 8px 0; border-bottom:1px solid var(--line); white-space:nowrap } th:last-child, td:last-child { padding-right:4px }
+.num { text-align:right } td:first-child { font-weight:700; font-size:18px } tr.gone td { color:var(--soft) }
+.risk { padding:3px 9px; border-radius:4px } .FAIBLE > .risk { background:var(--ok-bg); color:var(--ok) } .MOYEN > .risk { background:var(--warn-bg); color:var(--warn) } .CRITIQUE > .risk { background:var(--bad-bg); color:var(--bad) }
+.at { background:var(--sign); color:var(--ink); padding:3px 8px; border-radius:4px; font-weight:700 }
+tr td.late { color:var(--bad); font-weight:600 } tr td.empty { color:var(--soft); font-size:16px; font-weight:400; white-space:normal }
+
+#log { height:340px; overflow-y:auto; margin-top:10px; font-size:15px }
+#log div { display:grid; grid-template-columns:46px 34px 1fr; gap:8px; padding:4px 6px } #log span:nth-child(-n+2) { color:var(--soft) }
+#log .EVENT { background:#fff1b8; font-weight:600 } #log .DEPART { color:var(--ok) } #log .ALERT, #log .TIMEOUT, #log .LINK_DOWN, #log .REJECT { color:var(--bad) }
+.task { display:grid; grid-template-columns:1fr auto; gap:2px 12px; padding:9px 0 } .task small { color:var(--soft); font-size:14px }
+.bar { grid-column:1/-1; height:10px; background:#d5dee4; border-right:4px solid var(--ink) } .bar i { display:block; height:100%; min-width:3px; background:#1fa56a }
+.task.miss .bar i { background:var(--bad) } .task.miss .state { color:var(--bad); font-weight:600 }
+.note { color:var(--soft); font-size:14px; margin-top:8px }
+
+@media (max-width:1150px) { .two { grid-template-columns:minmax(0,1fr) } .two > * + * { border-left:0; border-top:1px solid var(--line) } }
+@media (max-width:800px) { .page { grid-template-columns:minmax(0,1fr) } .view { order:-1 } aside { border-right:0; border-top:1px solid var(--line) }
+  header { padding:10px 16px } .brand { width:auto; margin:0; padding:0; background:none } .facts { padding:14px 16px } .block { padding:18px 16px } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#shape" transform="rotate(45)"/></svg>
+    <h1>AI Smart Airport</h1>
+  </div>
+  <div id="nodes"></div>
+  <div id="policy"></div>
+  <div id="clock">10:30</div>
+</header>
+<style>
+aside, #error { display:none } .page { grid-template-columns:minmax(0,1fr) }
+@media (min-width:1000px) {
+  .view { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) } .facts, .two { grid-column:1/-1 } .facts { order:1 } .two { order:2 }
+  #field { max-height:none } .scroll { max-height:310px } .view > .block :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8)) { display:none }
+}
+#replay { display:flex; flex-wrap:wrap; gap:8px; padding:10px 24px; background:#fff; border-bottom:1px solid var(--line); align-items:center }
+#replay button { width:auto } #replay button[aria-pressed=true] { background:var(--ink); color:#fff } #replay span { color:var(--soft) }
+</style>
+<div id="replay"><span>Exécution réelle enregistrée :</span></div>
+<script>
+// Rejoue runs.json à la place du serveur : même page, mêmes faits, même rythme.
+{
+  const real = window.fetch, bar = document.getElementById("replay");
+  let data, i = 0, n = 0, t0 = 0;
+  const start = k => { i = k; n++; t0 = performance.now(); [...bar.querySelectorAll("button")].forEach((b, j) => b.setAttribute("aria-pressed", j === k)); };
+  const ready = real("runs.json").then(r => r.json()).then(d => { data = d;
+    d.runs.forEach((r, k) => { const b = document.createElement("button"); b.textContent = r.title; b.onclick = () => start(k); bar.append(b); });
+    start(Math.max(0, Math.min(d.runs.length - 1, +location.hash.slice(1) || 0))); });
+  window.fetch = async url => { await ready;
+    const q = new URL(url, location.href).searchParams, r = data.runs[i], t = (performance.now() - t0) / 1000;
+    const total = r.facts.filter(f => f.dt <= t).length, m = Math.floor(data.start + Math.min(t, r.facts.at(-1).dt) * 1000 / data.min_ms);
+    const clock = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    return { json: async () => ({ run: n, next: total, facts: r.facts.slice(+q.get("run") === n ? +q.get("since") : 0, total), policy: r.policy, clock, nodes: { A: true, B: true, C: true, D: true } }) }; };
+}
+</script>
+<div class="page">
+  <aside>
+    <h2>Déclencher un événement</h2>
+    <div class="stack">
+      <button class="main" data-event="GATE_DOWN" data-body="gate=G12">
+        <svg viewBox="0 0 34 34" fill="none" stroke="#14202b" stroke-width="3" aria-hidden="true"><path d="M10 27V8h14v19M6 27h22M7 7l20 20"/></svg>Porte G12 indisponible</button>
+      <button class="main" data-event="SEC_QUEUE" data-body="n=150">
+        <svg viewBox="0 0 34 34" fill="#14202b" aria-hidden="true"><circle cx="9" cy="11" r="3.5"/><circle cx="25" cy="11" r="3.5"/><circle cx="17" cy="9" r="4"/><path d="M4 26v-5a5 5 0 0 1 7-4v9zM30 26v-5a5 5 0 0 0-7-4v9zM12 27v-7a5 5 0 0 1 10 0v7z"/></svg>150 personnes à la sécurité</button>
+      <button class="main" data-event="ARRIVAL" data-body="flight=TU701,delay=25">
+        <svg viewBox="-62 -62 124 124" fill="#14202b" aria-hidden="true"><use href="#shape" transform="rotate(135)"/></svg>TU701 se pose, 25 min de retard</button>
+    </div>
+    <h3>Choisir les valeurs</h3>
+    <div class="stack">
+      <div class="field">Vol et retard en minutes
+        <div class="row">
+          <select id="flight" aria-label="Vol"><option>TU701<option>TU702<option>TU703<option>TU704<option>AF118<option>LH320</select>
+          <input id="delay" type="number" min="0" max="600" value="10" aria-label="Retard en minutes">
+          <button id="land">Poser</button>
+        </div></div>
+      <div class="field">Porte à mettre hors service
+        <div class="row">
+          <select id="gate" aria-label="Porte"><option>G15<option>G18<option>G12</select>
+          <button id="down">Panne</button>
+        </div></div>
+      <div class="field">Personnes à la sécurité
+        <div class="row">
+          <input id="sec" type="number" min="0" max="2000" value="0" aria-label="Personnes à la sécurité">
+          <button id="queue">Sécurité</button>
+        </div></div>
+    </div>
+    <h3>Météo et moyens au sol</h3>
+    <div class="stack">
+      <div class="pair">
+        <button data-event="WEATHER" data-body="rain=1">Pluie</button>
+        <button data-event="WEATHER" data-body="rain=0">Fin de la pluie</button>
+      </div>
+      <button data-event="CREW_DOWN" data-body="">Une équipe bagages en moins</button>
+      <button data-event="TRUCK_DOWN" data-body="">Un camion en moins</button>
+    </div>
+    <h3>Scénarios</h3>
+    <div class="stack">
+      <button data-scenario="conflit" data-load="1">Conflit : 6 avions, 3 portes</button>
+      <button data-scenario="conflit" data-load="2">Le même, événements doublés</button>
+      <button data-scenario="incidents" data-load="1">Incidents en série</button>
+    </div>
+    <h3>Système</h3>
+    <div class="stack">
+      <button id="nodeb">Arrêter le nœud IA (B)</button>
+      <button id="ai">Redémarrer, priorité par l'IA</button>
+      <button id="fixed">Redémarrer, ordre d'arrivée</button>
+    </div>
+    <p id="error" role="alert"></p>
+  </aside>
+
+  <div class="view">
+    <svg id="field" viewBox="0 0 1000 442" role="img" aria-label="Vue du terrain : portes, avions au sol et file d'attente. Le détail est dans le tableau des vols.">
+      <defs>
+        <path id="shape" d="M0-46C5-40 7-32 7-22V-8L46 16V24L7 12 5 33 18 42V47L0 43-18 47V42L-5 33-7 12-46 24V16L-7-8V-22C-7-32-5-40 0-46Z"/>
+        <pattern id="drops" width="34" height="46" patternUnits="userSpaceOnUse"><path d="M8 4l-4 13M27 25l-4 13" stroke="#cfe4f2" stroke-width="1.6" opacity=".55"/></pattern>
+      </defs>
+      <rect x="-500" width="2000" height="252" fill="var(--apron)"/>
+            <rect id="rain" x="-500" width="2000" height="442" fill="url(#drops)"/>
+      <path class="paint" d="M-500 286H1500"/>
+      <path d="M-500 252H1500M-500 320H1500" stroke="#6ea4ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 40"/>
+      <path d="M672 150V30H624" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/>
+      <rect x="-500" width="1120" height="66" fill="#e3eaee"/><rect x="-500" y="59" width="1120" height="7" fill="#9fb0bc"/>
+      <text x="24" y="38" class="in" font-size="17">Terminal</text>
+      <g id="stands"></g>
+      <text x="24" y="344" font-size="16" id="wait"></text>
+      <g id="planes"></g>
+    </svg>
+    <div class="facts" id="facts"></div>
+    <section class="block">
+      <h2>Vols</h2>
+      <div class="scroll" tabindex="0" aria-label="Tableau des vols"><table>
+        <thead><tr><th>Vol<th>Étape<th>Porte<th>Risque prédit<th class="num">Priorité<th>Décidé par<th class="num">Temps de décision<th class="num">Retard arrivée<th class="num">Retard départ</thead>
+        <tbody id="flights"></tbody>
+      </table></div>
+    </section>
+    <div class="two">
+      <section class="block">
+        <h2>Chronologie</h2>
+        <div id="log" tabindex="0" aria-label="Chronologie des événements"></div>
+      </section>
+      <section class="block">
+        <h2>Tâches temps réel</h2>
+        <p class="note">Barre : pire temps de réponse. Trait noir à droite : deadline.</p>
+        <div id="tasks"></div>
+        <p id="net" class="note"></p>
+        <p id="mode" class="note"></p>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const STANDS = { G12: { x: 210, y: 152 }, G15: { x: 470, y: 152 }, G18: { x: 810, y: 152, remote: true } };
+const TASKS = { ALR: "Alerte porte en panne", FLT: "Surveillance des vols", DEC: "Décision", GND: "Surveillance du sol", AI: "Prédiction de l'IA" };
+const LANE = 286, QUEUE = 8, E2E_MAX = 350, calm = matchMedia("(prefers-reduced-motion:reduce)");
+let run = 0, next = 0, S, planes;
+
+function reset() {
+  S = { flights: {}, tasks: {}, net: {}, mode: "", sec: 0, rain: 0, crews: 3, trucks: 2, last: null, gates: { G12: {}, G15: {}, G18: {} } };
+  $("log").textContent = ""; $("planes").textContent = ""; planes = new Map();
+}
+
+const min = clock => { const [h, m] = clock.split(":"); return 60 * h + +m; };
+const flight = f => S.flights[f.flight] ??= { since: min(f.clock) };
+const source = f => f.source === "IA" ? "IA" : "règle de secours";
+const FACTS = {
+  LANDED: f => { const old = S.flights[f.flight];
+    if (old && old.late === undefined) old.delay = f.delay;
+    else { delete S.flights[f.flight]; S.flights[f.flight] = { delay: f.delay, since: min(f.clock) }; } },
+  RISK: f => Object.assign(flight(f), { risk: +f.risk, level: f.level }),
+  DECIDE: f => Object.assign(flight(f), { risk: +f.risk, level: f.level, prio: f.prio, by: source(f) }),
+  REPRIO: f => Object.assign(flight(f), { prio: f.prio, by: source(f) }),
+  DECIDED: f => { flight(f).e2e = +f.e2e_ms; S.last = f.flight; },
+  GATE: f => { flight(f).gate = f.gate; S.gates[f.gate].flight = f.flight; },
+  SERVICE: f => flight(f)[f.what] = min(f.clock) + +f.min,           // heure de fin prévue
+  DEPART: f => { const v = flight(f); v.late = +f.late; if (S.gates[v.gate]?.flight === f.flight) S.gates[v.gate].flight = null; },
+  ALERT: f => S.gates[f.gate].down = true,
+  GROUND: f => Object.assign(S, { sec: f.sec, rain: +f.rain, crews: +f.crews, trucks: +f.trucks }),
+  TASK: f => S.tasks[f.name] = f,
+  NET: f => S.net[f.node] = f,
+  READY: f => S.mode = f.mode,
+};
+
+const busy = (v, what, now) => v.late === undefined && v[what] > now;
+function step(v, now) {
+  if (v.late !== undefined) return "parti";
+  if (!v.gate) return v.prio === undefined ? "attend une décision" : "attend une porte";
+  if (v.bagages === undefined && v.carburant === undefined) return "débarquement";
+  const work = ["bagages", "carburant"].filter(w => busy(v, w, now));
+  if (work.length) return work.join(" et ");
+  return v.bagages === undefined ? "attend une équipe bagages" : v.carburant === undefined ? "attend un camion" : "embarquement";
+}
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function svg(tag, attrs = {}, ...kids) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; }
+const td = (t, cls) => el("td", t, cls), num = (t, cls = "") => td(t, "num " + cls);
+const fr = (x, n) => x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n });
+
+/* --- Terrain --- */
+for (const [name, s] of Object.entries(STANDS)) {
+  const { x, y, remote } = s, g = s.g = svg("g", { class: "stand" });
+  g.append(svg("path", { class: "paint", d: `M${x} ${LANE}V${y - 46}M${x - 22} ${y - 48}H${x + 22}` }));
+  if (remote) g.append(svg("rect", { x: 655, y: 150, width: 34, height: 62, rx: 5, fill: "#fff" }), svg("rect", { x: 660, y: 157, width: 24, height: 11, fill: "#29455c" }));
+  else g.append(svg("clipPath", { id: "c" + name }, svg("rect", { x: x - 80, y: 66, width: 90, height: 120 })),
+    svg("g", { "clip-path": `url(#c${name})` }, svg("path", { class: "jet", d: `M${x - 50} 60L${x - 11} ${y - 27}` })));
+  g.append(svg("path", { class: "cross", d: `M${x - 34} ${y - 30}l68 68m0-68l-68 68` }));
+  s.state = svg("text", { x: x + 40, y: remote ? 28 : 37, "font-size": 17, class: remote ? "" : "in" });
+  g.append(svg("rect", { class: "plate", x: x - 32, y: 12, width: 64, height: 36, rx: 4, fill: "var(--sign)" }), svg("text", { class: "code", x, y: 39, "text-anchor": "middle" }, name), s.state);
+  if (remote) g.append(svg("text", { x: x + 40, y: 47, "font-size": 14 }, "navette, +6 min"));
+  s.bagages = svg("g", { class: "car" }, ...[0, 24, 48].map(d => svg("rect", { x: x - 78, y: y + 2 + d, width: 18, height: 20, rx: 3, fill: d ? "#d9a066" : "#1a56c4" })));
+  s.carburant = svg("g", { class: "car" }, svg("rect", { x: x + 60, y: y + 24, width: 22, height: 46, rx: 9, fill: "#dfe6ea" }), svg("rect", { x: x + 60, y, width: 22, height: 20, rx: 4, fill: "#e0483e" }));
+  g.append(s.bagages, s.carburant);
+  $("stands").append(g);
+}
+
+const place = ([x, y]) => `translate(${x}px,${y}px)`, pose = ([, , r, k]) => `rotate(${r}deg) scale(${k})`;
+function travel(p, path, still, delay = 0) {         // étapes [x, y, cap, échelle], la dernière est l'arrivée
+  const end = path.at(-1), from = p.at;
+  if (end.join() === from.join()) return;
+  p.at = end;
+  p.g.style.transform = place(end); p.body.style.transform = pose(end); p.tag.style.transform = `translateY(${end[3] < 1 ? 37 : 70}px)`;
+  if (still || calm.matches) return;
+  const way = [from, ...path], t = { duration: path.length > 1 ? 2200 : 900, easing: "ease-in-out", delay, fill: "backwards" };
+  p.body.animate(way.map(s => ({ transform: pose(s) })), t);
+  return p.g.animate(way.map(s => ({ transform: place(s) })), t);
+}
+
+function newPlane(name) {
+  const body = svg("g", {}, svg("path", { d: $("shape").getAttribute("d") })), label = svg("text", { y: 5 }), box = svg("rect", { y: -13, height: 25, rx: 4 }), tag = svg("g", { class: "tag" }, box, label);
+  const p = { g: svg("g", {}, body, tag), body, tag, label, box, at: [-60, 388, 90, .55] };
+  $("planes").append(p.g); planes.set(name, p);
+  return p;
+}
+
+function drawField(now, still, ai) {
+  const live = Object.entries(S.flights).filter(([, v]) => v.late === undefined);
+  const score = v => +(v.prio ?? -1) + .01 * (now - v.since);        // comme le nœud A : priorité + attente
+  const wait = live.filter(([, v]) => !v.gate).sort(([, a], [, b]) => score(b) - score(a));
+  $("wait").textContent = !wait.length ? "Aucun avion n'attend une porte" : wait.length === 1 ? "1 avion attend une porte"
+    : `${wait.length} avions attendent une porte, rangés par ${ai ? "risque et temps d'attente" : "ordre d'arrivée"}` + (wait.length > QUEUE ? ` (${QUEUE} affichés)` : "");
+  for (const [name, p] of planes) if (S.flights[name]?.late !== undefined || (p.v !== S.flights[name])) {      // recule, puis roule vers la piste
+    planes.delete(name);
+    if (p.stand) p.stand.left = performance.now();
+    const a = travel(p, [[p.at[0], LANE, 0, 1], [p.at[0] + 40, LANE, 90, 1], [1600, LANE, 90, 1]], still);
+    if (a) a.onfinish = () => p.g.remove(); else p.g.remove();
+  }
+  for (const [name, v] of live) {
+    const p = planes.get(name) ?? newPlane(name);
+    p.v = v;
+    p.g.setAttribute("class", "plane " + (v.level ?? ""));
+    p.label.textContent = name + (v.risk === undefined ? "" : `  ${Math.round(v.risk * 100)} %`);
+    const w = p.label.textContent.length * 8.6 + 12; p.box.setAttribute("width", w); p.box.setAttribute("x", -w / 2);
+    const s = STANDS[v.gate], i = wait.findIndex(([n]) => n === name);
+    p.stand = s;                                     // laisser sortir l'avion précédent
+    travel(p, s ? [[p.at[0], LANE, 0, .8], [s.x, LANE, s.x > p.at[0] ? 80 : -80, 1], [s.x, s.y, 0, 1]] : [i < QUEUE ? [76 + i * 121, 388, 0, .5] : [1600, 388, 0, .5]], still, s?.left ? Math.max(0, 1500 - (performance.now() - s.left)) : 0);
+  }
+  for (const [name, s] of Object.entries(STANDS)) {
+    const g = S.gates[name], v = S.flights[g.flight];
+    s.g.setAttribute("class", "stand" + (g.down ? " down" : "") + (g.flight ? " busy" : ""));
+    s.state.textContent = g.down ? "hors service" : g.flight ? "occupée" : "libre";
+    for (const w of ["bagages", "carburant"]) s[w].setAttribute("class", "car" + (v && busy(v, w, now) ? " on" : ""));
+  }
+  $("field").classList.toggle("wet", !!S.rain);
+}
+
+/* --- Textes et tableaux --- */
+function draw(d, still) {
+  const now = min(d.clock), all = Object.entries(S.flights), used = w => all.filter(([, v]) => busy(v, w, now)).length;
+  $("clock").textContent = d.clock;
+  $("policy").textContent = d.policy === "ai" ? "Vols servis selon le risque prédit par l'IA" : "Vols servis par ordre d'arrivée";
+  $("nodes").replaceChildren(...Object.entries({ A: "vols", B: "IA", C: "décision", D: "sol" }).map(([n, role]) => {
+    const s = el("span", undefined, "node" + (d.nodes[n] ? "" : " off")); s.append(el("i"), `${n} ${role}` + (d.nodes[n] ? "" : " (arrêté)")); return s; }));
+  $("nodeb").textContent = d.nodes.B ? "Arrêter le nœud IA (B)" : "Relancer le nœud IA (B)";
+  drawField(now, still, d.policy === "ai");
+
+  const last = S.flights[S.last];
+  $("facts").replaceChildren(...[["Dernière décision", last?.e2e ? `${S.last} en ${fr(last.e2e, 0)} ms (limite ${E2E_MAX} ms)` : "aucune"],
+    ["Sécurité", `${S.sec} personnes`], ["Météo", S.rain ? "pluie" : "temps sec"],
+    ["Équipes bagages", `${used("bagages")} au travail sur ${S.crews}`], ["Camions de carburant", `${used("carburant")} au travail sur ${S.trucks}`],
+  ].map(([k, t]) => { const e = el("div"); e.append(el("span", k), el("b", t)); return e; }));
+
+  $("flights").replaceChildren(...(all.length ? all.reverse().sort(([, a], [, b]) => (a.late !== undefined) - (b.late !== undefined)).map(([name, v]) => {
+    const tr = el("tr", undefined, v.late === undefined ? "" : "gone"), risk = td(undefined, v.level), gate = td();
+    if (v.risk !== undefined) risk.append(el("span", `${Math.round(v.risk * 100)} % ${(v.level || "").toLowerCase()}`, "risk"));
+    if (v.gate) gate.append(el("span", v.gate, "at"));
+    tr.append(td(name), td(step(v, now)), gate, risk, num(v.prio === undefined ? "" : fr(+v.prio, 2)), td(v.by && d.policy === "fixed" ? "ordre d'arrivée" : v.by ?? ""),
+      num(v.e2e ? fr(v.e2e, 1) + " ms" : "", v.e2e > E2E_MAX ? "late" : ""), num(`${v.delay ?? "?"} min`), num(v.late === undefined ? "" : Math.round(v.late) + " min", v.late >= 15 ? "late" : ""));
+    return tr;
+  }) : [Object.assign(el("tr"), { innerHTML: '<td class="empty" colspan="9">Aucun avion au sol. Le premier avion arrive dans quelques secondes.</td>' })]));
+
+  $("tasks").replaceChildren(...Object.entries(TASKS).filter(([n]) => S.tasks[n]).map(([n, role]) => {
+    const t = S.tasks[n], e = el("div", undefined, "task" + (+t.miss ? " miss" : "")), bar = el("div", undefined, "bar"), i = el("i"), name = el("span", `${role} `);
+    name.append(el("small", `${n}, priorité ${t.prio}`));
+    i.style.width = Math.min(100, 100 * t.r_max / t.d) + "%"; bar.append(i);
+    e.append(name, el("span", `${fr(+t.r_max, 2)} ms sur ${t.d} ms, ${t.miss} ratée${+t.miss > 1 ? "s" : ""}`, "state"), bar);
+    return e; }));
+  const net = Object.values(S.net), sum = k => net.reduce((a, n) => a + +n[k], 0);
+  $("net").textContent = net.length ? `Réseau : ${sum("received")} messages reçus, ${sum("dropped")} perdus, pire latence ${fr(Math.max(...net.map(n => +n.lat_max)), 2)} ms` : "";
+  $("mode").textContent = S.mode && "Mode : " + S.mode;
+}
+
+const LOST = "Connexion perdue : dashboard.py tourne-t-il encore ?";
+async function poll() {
+  try {
+    const d = await (await fetch(`/state?run=${run}&since=${next}`)).json(), first = d.run !== run;
+    if (first) { run = d.run; reset(); }
+    next = d.next;
+    const log = $("log"), bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    for (const f of d.facts.sort((a, b) => a.ts - b.ts)) {
+      FACTS[f.fact]?.(f);
+      if (!f.text || f.fact === "READY") continue;
+      const e = el("div", undefined, f.fact); e.append(el("span", f.clock), el("span", f.node), el("span", f.text)); log.append(e);
+    }
+    if (bottom) log.scrollTop = log.scrollHeight;
+    draw(d, first);
+    if ($("error").textContent === LOST) $("error").textContent = "";
+  } catch (e) { console.error(e); $("error").textContent = LOST; }
+  setTimeout(poll, 250);
+}
+async function post(path, data) {
+  $("error").textContent = "";
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    if (!r.ok) $("error").textContent = "Refusé : " + (await r.json()).error;
+  } catch { $("error").textContent = LOST; }
+}
+const event = (type, body) => post("/event", { type, body });
+document.querySelectorAll("[data-event]").forEach(b => b.onclick = () => event(b.dataset.event, b.dataset.body));
+document.querySelectorAll("[data-scenario]").forEach(b => b.onclick = () => post("/scenario", { name: b.dataset.scenario, load: +b.dataset.load }));
+$("land").onclick = () => event("ARRIVAL", `flight=${$("flight").value},delay=${$("delay").value}`);
+$("down").onclick = () => event("GATE_DOWN", `gate=${$("gate").value}`);
+$("queue").onclick = () => event("SEC_QUEUE", `n=${$("sec").value}`);
+$("nodeb").onclick = () => post("/node", { node: "B" });
+$("ai").onclick = () => post("/restart", { policy: "ai" });
+$("fixed").onclick = () => post("/restart", { policy: "fixed" });
+reset();
+poll();
+</script>
+</body>
+</html>
