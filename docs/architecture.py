@@ -27,8 +27,8 @@ for start, end, text, at, style in ARROWS:
     ax.text(*at, text, ha="center", va="center", fontsize=9, color="#17222e", zorder=1.5, bbox=dict(fc="white", ec="none", pad=1))
 for key, (x, y, text) in BOX.items():
     node = key in "ABCD"
-    ax.text(x, y, text, ha="center", va="center", fontsize=11, color="white" if node else "#17222e", zorder=2,
-            bbox=dict(boxstyle="round,pad=0.6", fc="#0b4f6c" if node else "#eef1f4", ec="#0b4f6c"))
+    ax.text(x, y, text, ha="center", va="center", fontsize=11, color="#14202b", zorder=2,
+            bbox=dict(boxstyle="round,pad=0.6", fc="#ffcb05" if node else "#eef1f4", ec="#14202b"))
 ax.set(xlim=(0, 13.3), ylim=(0.2, 4.8))
 ax.axis("off")
-fig.savefig(Path(__file__).parent / "images/architecture.png", dpi=150, bbox_inches="tight")
+fig.savefig(Path(__file__).parent / "images/architecture.png", dpi=200, bbox_inches="tight")

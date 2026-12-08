@@ -15,6 +15,7 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results/m5"
 POLICIES = ("RM", "DM", "EDF")
+COLORS = ("#2a78d6", "#c77700", "#b8327a")       # une par politique, distinguables par un daltonien
 
 
 class Task(NamedTuple):
@@ -112,25 +113,26 @@ def misses(jobs, horizon):
 
 def gantt(tasks, horizon, path, title):
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(3, 1, figsize=(11, 6.5), sharex=True)
+    fig, axes = plt.subplots(3, 1, figsize=(10, 1.5 + 1.35 * len(tasks)), sharex=True)
     for ax, policy in zip(axes, POLICIES):
         segments, jobs = simulate(tasks, policy, horizon)
         y = {t.name: len(tasks) - 1 - i for i, t in enumerate(tasks)}
         for name, a, b in segments:
-            ax.barh(y[name], (b - a) / 1000, left=a / 1000, height=0.5, color=f"C{y[name]}", edgecolor="black", lw=0.5)
+            ax.barh(y[name], (b - a) / 1000, left=a / 1000, height=0.5, color="#ffcb05" if name == "ALR" else "#475561", edgecolor="#14202b", lw=0.6)
         late = 0
         for task, release, deadline, _, end in jobs:
             bad = deadline <= horizon and (end is None or end > deadline)
             late += bad
-            ax.plot(release / 1000, y[task.name] - 0.36, "k^", ms=5)
-            ax.plot(deadline / 1000, y[task.name] + 0.36, marker="v", color="red" if bad else "grey", ms=9 if bad else 5, ls="")
+            ax.plot(release / 1000, y[task.name] - 0.36, "k^", ms=5, clip_on=False)
+            ax.plot(deadline / 1000, y[task.name] + 0.36, marker="v", color="#c8102e" if bad else "#8a96a1", ms=9 if bad else 5, ls="", clip_on=False)
         ax.set(yticks=list(y.values()), yticklabels=list(y), ylim=(-0.6, len(tasks) - 0.4), xlim=(0, horizon / 1000))
-        ax.set_title(f"{policy} : {late} échéance(s) ratée(s)", loc="left", fontsize=10)
+        ax.set_title(f"{policy} : {late} échéance(s) ratée(s)", loc="left", fontsize=11, fontweight="bold", color="#c8102e" if late else "#14202b")
+        ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="x", alpha=0.3)
-    axes[-1].set_xlabel("ms      ▲ libération    ▼ échéance (rouge : ratée)")
+    axes[-1].set_xlabel("temps (ms)      ▲ libération    ▼ échéance (rouge : ratée)")
     fig.suptitle(title)
     fig.tight_layout()
-    fig.savefig(path, dpi=130)
+    fig.savefig(path, dpi=200)
     plt.close(fig)
 
 
@@ -182,19 +184,20 @@ def main():
 
     real = OUT / "charge_reelle.csv"
     measured = list(csv.DictReader(real.open(encoding="utf-8"))) if real.exists() else []
-    fig, ax = plt.subplots(figsize=(8.5, 4.5))
+    fig, ax = plt.subplots(figsize=(9, 4.2))
     for i, p in enumerate(POLICIES):
-        ax.plot([r["U"] for r in rows], [100 * r[p + "_ratees"] / r["total"] for r in rows], color=f"C{i}",
+        ax.plot([r["U"] for r in rows], [100 * r[p + "_ratees"] / r["total"] for r in rows], color=COLORS[i], lw=2,
                 ls=("-", "--", "-.")[i], label=f"{p} simulé")
         pts = [(float(r["U"]), 100 * int(r["ratees"]) / int(r["total"])) for r in measured if r["politique"] == p]
         if pts:
-            ax.plot(*zip(*pts), "o^s"[i], color=f"C{i}", ms=8, mfc="none", label=f"{p} mesuré (threads POSIX)")
+            ax.plot(*zip(*pts), "o^s"[i], color=COLORS[i], mew=1.8, ms=8, mfc="none", label=f"{p} mesuré (threads POSIX)")
     ax.axvline(1, color="k", lw=0.8, ls=":")
     ax.set(xlabel="charge du processeur U", ylabel="échéances ratées (%)", title="Effet de la charge sur RM, DM et EDF")
     ax.grid(alpha=0.3)
-    ax.legend(fontsize=8)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(fontsize=9, frameon=False)
     fig.tight_layout()
-    fig.savefig(OUT / "charge.png", dpi=130)
+    fig.savefig(OUT / "charge.png", dpi=200)
 
 
 def self_test():
