@@ -67,7 +67,7 @@ aléas et des incidents cachés au modèle. 80 % servent à entraîner, 20 % à 
 | Gradient boosting | 0,961 | 0,854 | 0,072 |
 | **Réseau de neurones 10-16-1 (retenu)** | 0,961 | 0,841 | 0,072 |
 
-![Calibration et importance des variables](../results/m2/modele.png)
+![Calibration des modèles et importance des variables](../results/m2/modele.png)
 
 Le gradient boosting a un F1 un peu meilleur. Nous avons gardé le réseau parce que son calcul est une suite fixe
 d'opérations, exportée en C pur, donc de durée prévisible. Un test vérifie que le C et Python donnent le même
@@ -141,11 +141,11 @@ prioritaires jusqu'à ce que R ne change plus.
 
 **EDF** : à t = 0, les deadlines sont 20, 50 et 100, donc le même ordre que DM. **Tout passe.**
 
-![Diagramme temporel](../results/m5/gantt_exemple.png)
+![Ordre d'exécution de l'exemple avec RM, DM et EDF](../results/m5/gantt_exemple.png)
 
 Nous avons ensuite augmenté la charge des vraies tâches, par simulation et avec de vrais threads :
 
-![Effet de la charge](../results/m5/charge.png)
+![Deadlines ratées quand la charge augmente, en simulation et en mesure](../results/m5/charge.png)
 
 - À U = 0,92, seul EDF respecte tout. Simulation et mesure donnent exactement les mêmes nombres d'échecs.
 - Au-delà de 1, EDF s'effondre (96 % d'échecs à U = 1,07) et l'alerte échoue aussi. Avec DM, l'alerte n'échoue jamais.
@@ -212,7 +212,7 @@ Le système échange quelques dizaines de messages par seconde, loin de la satur
 150 ms, C décide avec une règle simple.
 
 ## 8. Intégration
-![Tableau de bord](images/tableau-de-bord.png)
+![Tableau de bord pendant le scénario de conflit](images/tableau-de-bord.png)
 
 **Chronologie du scénario de référence**, extrait d'une exécution réelle :
 
@@ -239,7 +239,7 @@ De l'arrivée de l'avion à la décision : **28 ms**, dont 25 ms à attendre le 
 | 5 avions | 5 | 21 | 35 | 63 | 133 | 164 |
 | 10 avions | 5 | 21 | 59 | 67 | **475** | 293 |
 | 20 avions | 5 | 26 | **197** | **643** | **1 546** | **415** |
-| 5 avions sans le nœud IA | 5 | 21 | 51 | 54 | | 261 |
+| 5 avions sans le nœud IA | 5 | 21 | 51 | 54 | – | 261 |
 
 La surcharge est payée par les tâches les moins prioritaires, l'alerte n'est jamais touchée. Cet essai nous a aussi
 révélé un vrai défaut. Le nombre de prédictions demandées grandissait avec le nombre d'avions en attente,

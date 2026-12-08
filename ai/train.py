@@ -23,6 +23,8 @@ from ops import FEATURES, PARAMS, ROOT
 
 SEED = 7
 OUT = ROOT / "results/m2"
+LABELS = dict(zip(FEATURES, ("retard à l'arrivée", "durée d'escale prévue", "passagers", "bagages", "carburant", "file de sécurité",
+                             "équipes libres", "camions libres", "pluie", "porte éloignée")))
 
 
 def c_array(values):
@@ -79,17 +81,19 @@ def main():
     export_c(chosen, xte.iloc[:200])
 
     fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4))
-    for name, _, p in rows[1:]:
+    for (name, _, p), color, mark in zip(rows[1:], ("#2a78d6", "#c77700", "#b8327a"), "os^"):
         true, pred = calibration_curve(yte, p, n_bins=10)
-        a.plot(pred, true, marker="o", label=name)
+        a.plot(pred, true, marker=mark, color=color, lw=2, label=name)
     a.plot([0, 1], [0, 1], "k--", lw=1)
     a.set(title="Calibration sur le test", xlabel="risque prédit", ylabel="part réelle de retards")
-    a.legend()
+    a.legend(frameon=False)
     imp = permutation_importance(chosen, xte, yte, scoring="roc_auc", n_repeats=10, random_state=SEED)
-    pd.Series(imp.importances_mean, FEATURES).sort_values().plot.barh(ax=b)
+    pd.Series(imp.importances_mean, FEATURES).rename(LABELS).sort_values().plot.barh(ax=b, color="#475561", width=0.6)
     b.set(title="Importance des variables", xlabel="perte d'AUC si la variable est mélangée")
+    for ax in (a, b):
+        ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
-    fig.savefig(OUT / "modele.png", dpi=130)
+    fig.savefig(OUT / "modele.png", dpi=200)
 
 
 if __name__ == "__main__":
