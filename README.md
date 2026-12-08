@@ -6,7 +6,7 @@ reparte en retard, et ce risque aide à décider qui servir en premier.
 
 ![Tableau de bord](docs/images/tableau-de-bord.png)
 
-**Rapport technique : [docs/RAPPORT.md](docs/RAPPORT.md)** ([version Word](docs/RAPPORT.docx))
+**Rapport technique : [docs/RAPPORT.md](docs/RAPPORT.md)** ([PDF](docs/RAPPORT.pdf), [Word](docs/RAPPORT.docx))
 
 ## Démarrer
 Linux ou WSL2, avec `gcc`, `make` et Python 3 (`sudo apt install build-essential python3-venv`).
