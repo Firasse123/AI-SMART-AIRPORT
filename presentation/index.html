@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Smart Airport : présentation</title>
+<meta name="description" content="Présentation du projet Systèmes temps réel AI Smart Airport, INSAT.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'><rect x='-50' y='-50' width='100' height='100' rx='18' fill='%23ffcb05'/><path transform='rotate(45) scale(.85)' d='M0-46C5-40 7-32 7-22V-8L46 16V24L7 12 5 33 18 42V47L0 43-18 47V42L-5 33-7 12-46 24V16L-7-8V-22C-7-32-5-40 0-46Z' fill='%2314202b'/></svg>">
+<style>
+:root { --ink:#14202b; --soft:#4c5b69; --page:#edf2f5; --line:#c3ced6; --sign:#ffcb05; --tarmac:#465561; --apron:#586874; --blue:#1a56c4; --ok:#14734a; --bad:#c02a20 }
+* { box-sizing:border-box } h1, h2, p, ul, figure { margin:0; padding:0 }
+html, body { height:100%; overflow:hidden } body { background:var(--ink); font-family:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums }
+#stage { position:absolute; left:50%; top:50%; width:1600px; height:900px; transform-origin:0 0; background:var(--page); overflow:hidden }
+.slide { position:absolute; inset:0 0 92px; padding:62px 84px 0; visibility:hidden; opacity:0; font-size:28px; line-height:1.35; transition:opacity .3s, visibility .3s }
+.slide.on { visibility:visible; opacity:1 }
+h2 { font-size:56px; line-height:1.1; font-weight:700; letter-spacing:-.5px; max-width:1432px; text-wrap:balance }
+.lead { font-size:31px; color:var(--soft); margin-top:16px; max-width:1432px } .lead b { color:var(--ink) }
+.dark { background:var(--tarmac); color:#fff } .yellow { background:var(--sign) } .dark .lead, .yellow .lead { color:inherit }
+[data-at] { opacity:0; transition:opacity .45s } [data-at].in { opacity:1 }
+.abs { position:absolute } svg text { font-family:inherit } svg { overflow:visible }
+.src { position:absolute; left:84px; bottom:14px; font-size:21px; color:var(--soft) }
+button, input { font:inherit } :focus-visible { outline:4px solid var(--blue); outline-offset:3px }
+.btn { display:inline-block; background:var(--ink); color:#fff; border:0; border-radius:7px; padding:13px 24px; font-size:26px; cursor:pointer; text-decoration:none }
+.sign { background:var(--sign); color:var(--ink); font-weight:700; border-radius:6px; padding:3px 14px }
+table { border-collapse:collapse } th { font-weight:400; color:var(--soft); text-align:left; font-size:24px } th, td { padding:13px 34px 13px 0; border-bottom:2px solid var(--line) } .num { text-align:right }
+
+/* La piste : avancement et navigation */
+#run { position:absolute; left:0; right:0; bottom:0; height:92px; background:var(--ink); color:#fff }
+#run::before { content:""; position:absolute; left:0; right:0; top:22px; height:3px; background:var(--sign) }
+#run button { position:absolute; top:0; height:92px; padding:40px 0 0 2px; background:none; border:0; color:#b9c6d0; font-size:23px; text-align:left; cursor:pointer; white-space:nowrap }
+#run button::before { content:""; position:absolute; left:0; top:12px; width:3px; height:23px; background:var(--sign) } #run button.on { color:#fff; font-weight:700 }
+#taxi { position:absolute; top:23px; left:0; width:54px; margin:-27px; transition:transform .9s ease-in-out; pointer-events:none } #taxi path { fill:#fff; stroke:var(--ink); stroke-width:5 }
+#hint { display:none; position:absolute; left:0; right:0; bottom:20px; color:#fff; text-align:center; font-size:15px }
+
+/* Titre */
+#s0 h1 { position:absolute; left:84px; top:196px; background:var(--sign); color:var(--ink); font-size:148px; line-height:1; font-weight:700; letter-spacing:-3px; padding:26px 40px 34px; border-radius:12px }
+#s0 .lead { position:absolute; left:88px; top:428px; font-size:46px; margin:0 } #s0 .who { position:absolute; left:88px; top:522px; font-size:27px; line-height:1.5; max-width:980px }
+#s0 svg { position:absolute; right:120px; top:400px; width:350px; transform:rotate(45deg) } #s0.on svg { animation:land 1.5s cubic-bezier(.2,.7,.2,1) } @keyframes land { from { transform:translate(-700px,700px) rotate(45deg) } }
+/* Architecture */
+.node rect { fill:#fff; stroke:var(--ink); stroke-width:3; transition:fill .3s } .node.hot rect { fill:var(--sign) } .wire { stroke:#93a3af; stroke-width:3; fill:none } .wire.hot { stroke:var(--ink); stroke-width:6 }
+#say { position:absolute; left:84px; right:84px; bottom:20px; font-size:36px; font-weight:600; text-align:center }
+/* Barres */
+.bars { display:grid; gap:20px 24px; align-items:center } .bar { height:46px; background:var(--ink); transform-origin:0 50%; transition:transform .9s cubic-bezier(.2,.7,.2,1), width .9s, background .4s } .slide:not(.on) .grow { transform:scaleX(0) }
+.big { font-size:92px; line-height:1; font-weight:700; letter-spacing:-2px }
+.ok { color:var(--ok) } .bad { color:var(--bad) }
+/* Modèle */
+.knob { display:grid; grid-template-columns:320px 320px 90px; gap:6px 24px; align-items:center; margin-bottom:15px; font-size:27px } input[type=range] { width:100%; height:34px; accent-color:var(--ink) }
+.knob b { text-align:right }
+#gauge { position:absolute; right:84px; top:262px; width:560px; border-radius:14px; padding:34px 40px 38px; background:#a5e6c4; transition:background .3s } #gauge .big { font-size:170px }
+.plane path { fill:#fff; stroke:var(--ink); stroke-width:2.5 } .plane { transition:transform 1.3s ease-in-out }
+ul.limits { list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:38px 70px; margin-top:52px } .limits b { display:block; font-size:36px; margin-bottom:5px }
+iframe { position:absolute; left:84px; top:130px; width:1432px; height:666px; border:0; background:#fff; border-radius:8px }
+#s13 h2 { font-size:44px } #s13 .btn { position:absolute; right:84px; top:54px }
+@media (prefers-reduced-motion:reduce) { *, *::before { transition:none !important; animation:none !important } }
+@media (orientation:portrait) and (max-width:700px) { #hint { display:block } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><path id="plane" d="M0-46C5-40 7-32 7-22V-8L46 16V24L7 12 5 33 18 42V47L0 43-18 47V42L-5 33-7 12-46 24V16L-7-8V-22C-7-32-5-40 0-46Z"/></defs></svg>
+<main id="stage">
+
+<section class="slide dark" id="s0" data-part="0">
+  <svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#plane" fill="#fff"/></svg>
+  <h1>AI Smart Airport</h1>
+  <p class="lead">Quel avion servir d'abord, et le décider à temps</p>
+  <p class="who">Projet Systèmes temps réel, INSAT, décembre 2026<br><span id="team"></span></p>
+</section>
+
+<section class="slide dark" id="s1" data-part="0" data-steps="1">
+  <h2>Six avions arrivent. Il n'y a que trois portes.</h2>
+  <p class="lead">Une porte est la place où l'avion se gare pour débarquer, charger et repartir.</p>
+  <svg class="abs" style="left:84px;top:232px" width="1432" height="560" viewBox="0 0 1432 560">
+    <g id="crowd"></g>
+    <g data-at="1" fill="#fff" font-size="32"><text x="850" y="130" font-size="58" font-weight="700">Qui passe d'abord ?</text>
+      <text x="850" y="200">3 équipes bagages</text><text x="850" y="248">2 camions de carburant</text><text x="850" y="312">Servir l'un, c'est faire attendre l'autre.</text></g>
+  </svg>
+</section>
+
+<section class="slide" id="s2" data-part="0">
+  <h2>Une bonne réponse en retard est une mauvaise réponse</h2>
+  <p class="lead">Chaque travail a une limite de temps, la <b>deadline</b>. Voici nos deux exigences principales.</p>
+  <svg class="abs" style="left:84px;top:300px" width="1432" height="430" viewBox="0 0 1432 430" font-size="28">
+    <text y="20" font-size="34" font-weight="700">Ne plus utiliser une porte en panne</text>
+    <rect y="42" width="200" height="56" fill="#d3dde4"/><rect class="bar grow" style="transform-box:fill-box" y="42" width="20" height="56" fill="#1fa56a"/><path d="M200 30V110" stroke="#14202b" stroke-width="6"/>
+    <text x="222" y="80">5 ms au pire, pour une limite de 50 ms</text>
+    <text y="200" font-size="34" font-weight="700">Décider pour un avion qui vient de se poser</text>
+    <rect y="222" width="1400" height="56" fill="#d3dde4"/><rect class="bar grow" style="transform-box:fill-box" y="222" width="372" height="56" fill="#1fa56a"/><path d="M1400 210V290" stroke="#14202b" stroke-width="6"/>
+    <text x="396" y="260">28 à 93 ms dans le scénario du sujet, pour une limite de 350 ms</text>
+  </svg>
+  <p class="src">Alerte mesurée sur un seul cœur chargé. Trait noir : deadline.</p>
+</section>
+
+<section class="slide" id="s3" data-part="1" data-steps="6">
+  <h2>Quatre programmes se répartissent le travail</h2>
+  <svg class="abs" style="left:84px;top:150px" width="1432" height="540" viewBox="0 0 1432 540" id="arch"></svg>
+  <p id="say" aria-live="polite"></p>
+</section>
+
+<section class="slide" id="s4" data-part="1" data-steps="1">
+  <h2>Le réseau répond en moins d'une demi-milliseconde, jusqu'à saturation</h2>
+  <p class="lead">Aller-retour entre deux programmes, selon le nombre de messages par seconde.</p>
+  <div class="bars abs" style="left:84px;top:296px;grid-template-columns:220px 760px 150px;gap:14px 24px">
+    <span class="num">1 000</span><i class="bar grow" style="width:4px"></i><span>0,26 ms</span>
+    <span class="num">10 000</span><i class="bar grow" style="width:4px"></i><span>0,11 ms</span>
+    <span class="num">100 000</span><i class="bar grow" style="width:4px"></i><span>0,15 ms</span>
+    <span class="num">200 000</span><i class="bar grow" style="width:760px;background:var(--bad)"></i><b class="bad">107 ms</b>
+  </div>
+  <p class="abs" style="left:84px;top:578px;font-size:30px">Notre système échange quelques dizaines de messages par seconde.</p>
+  <div class="abs" data-at="1" style="left:84px;top:652px;font-size:30px"><span class="sign">Si l'IA se tait plus de 150 ms</span>&ensp;une règle de secours décide à sa place.</div>
+  <p class="src">TCP, les deux programmes sur la même machine.</p>
+</section>
+
+<section class="slide" id="s5" data-part="2">
+  <h2>L'IA répond à une seule question : cet avion repartira-t-il en retard ?</h2>
+  <div class="abs" style="left:84px;top:262px" id="knobs"></div>
+  <div id="gauge"><span>Risque de repartir avec 15 min de retard ou plus</span><div class="big" id="risk"></div><b id="level" style="font-size:38px"></b></div>
+  <p class="src">Le vrai réseau du projet, calculé dans cette page. Vol TU701 : 240 passagers, 200 bagages, 12 t de carburant, 75 min d'escale prévue.</p>
+</section>
+
+<section class="slide" id="s6" data-part="2" data-steps="1">
+  <h2>Un petit réseau, parce que sa durée de calcul est prévisible</h2>
+  <p class="lead">12 000 escales simulées : 80 % pour apprendre, 20 % pour tester. Score F1, le maximum est 1.</p>
+  <div class="bars abs" style="left:84px;top:300px;grid-template-columns:430px 700px 90px">
+    <span>Règle simple</span><i class="bar grow" style="width:496px;background:#93a3af"></i><span>0,71</span>
+    <span>Régression logistique</span><i class="bar grow" style="width:575px;background:#93a3af"></i><span>0,82</span>
+    <span>Gradient boosting</span><i class="bar grow" style="width:598px;background:#93a3af"></i><span>0,85</span>
+    <b>Réseau de neurones, retenu</b><i class="bar grow" style="width:589px"></i><b>0,84</b>
+  </div>
+  <p class="abs" data-at="1" style="left:84px;top:610px;font-size:34px;max-width:1300px">Un centième de moins que le meilleur, mais toujours les mêmes opérations : <b>0,12 µs</b> en moyenne par prédiction, en C.</p>
+  <p class="src">F1 : équilibre entre les retards trouvés et les fausses alertes. Règle simple : « 15 min de retard ou plus à l'arrivée ».</p>
+</section>
+
+<section class="slide" id="s7" data-part="2" data-steps="2">
+  <h2>L'IA change l'ordre de passage, pas le nombre de portes</h2>
+  <p class="lead" id="order"></p>
+  <div class="bars abs" id="late" style="left:84px;top:296px;grid-template-columns:130px 900px;gap:16px 24px"></div>
+  <div class="abs" data-at="2" style="left:84px;top:534px;display:flex;gap:70px;font-size:29px">
+    <div style="width:620px"><b class="big" style="font-size:66px">54,3 → 52,3 min</b><br>pire retard moyen, sur 100 scénarios au hasard</div>
+    <div style="width:620px"><b class="big" style="font-size:66px">128,3 → 128,8 min</b><br>retard total : il ne baisse pas, il change d'avion</div>
+  </div>
+  <p class="src">En haut : scénario « conflit », exécutions de la démo. En bas : 6 avions, ordre d'arrivée → IA.</p>
+</section>
+
+<section class="slide" id="s8" data-part="3" data-steps="1">
+  <h2>Cinq tâches, la deadline la plus courte passe devant</h2>
+  <table class="abs" style="left:84px;top:172px;width:1432px">
+    <thead><tr><th>Tâche<th>Déclenchement<th class="num">Durée réservée<th class="num">Deadline<th class="num">Priorité<th>Criticité</thead>
+    <tbody style="font-size:30px">
+    <tr><td><b>Retirer une porte en panne</b><td>sur alerte<td class="num">5 ms<td class="num"><span class="sign">50 ms</span><td class="num">90<td>critique
+    <tr><td><b>Surveiller les vols</b><td>toutes les 100 ms<td class="num">20 ms<td class="num">100 ms<td class="num">80<td>haute
+    <tr><td><b>Décider</b><td>à chaque risque<td class="num">15 ms<td class="num">100 ms<td class="num">78<td>haute
+    <tr><td><b>Surveiller le sol</b><td>toutes les 200 ms<td class="num">20 ms<td class="num">150 ms<td class="num">75<td>moyenne
+    <tr><td><b>Prédire le risque</b><td>à chaque demande<td class="num">20 ms<td class="num">200 ms<td class="num">70<td>moyenne
+    </tbody></table>
+  <div class="abs" data-at="1" style="left:84px;top:618px;display:flex;gap:80px;align-items:center"><div><b class="big ok">0</b> deadline ratée<br>avec les priorités</div><div><b class="big bad">142</b> deadlines ratées<br>sans les priorités</div></div>
+  <p class="src" style="left:auto;right:84px">Threads POSIX, un seul cœur chargé, 10 s.</p>
+</section>
+
+<section class="slide dark" id="s9" data-part="3" data-steps="2">
+  <h2 id="raceh"></h2>
+  <svg class="abs" style="left:84px;top:190px" width="1432" height="590" viewBox="0 0 1432 590" id="race"></svg>
+</section>
+
+<section class="slide" id="s10" data-part="3" data-steps="1">
+  <h2>Une tâche lente peut bloquer l'alerte. L'héritage de priorité l'évite.</h2>
+  <p class="lead">Une escale tient le verrou dont l'alerte a besoin, et une tâche moyenne l'empêche de finir.</p>
+  <svg class="abs" style="left:84px;top:318px" width="1432" height="430" viewBox="0 0 1432 430" font-size="30">
+    <text y="20" font-weight="700" font-size="33">Verrou ordinaire</text>
+    <rect class="bar grow" style="transform-box:fill-box" y="42" width="1092" height="66" fill="#c02a20"/><text x="1112" y="86" font-weight="700" fill="#c02a20">109 ms d'attente</text>
+    <g data-at="1"><text y="190" font-weight="700" font-size="33">Verrou avec héritage de priorité</text>
+    <rect y="212" width="92" height="66" fill="#1fa56a"/><text x="112" y="256" font-weight="700" fill="#14734a">9 ms d'attente</text>
+    <text y="410" font-size="31">L'escale prend un instant la priorité de l'alerte, termine, et rend le verrou.</text></g>
+    <path d="M500 28V300" stroke="#14202b" stroke-width="5"/><text x="500" y="338" text-anchor="middle">deadline de 50 ms</text>
+  </svg>
+</section>
+
+<section class="slide" id="s11" data-part="4" data-steps="1">
+  <h2 id="ganth"></h2>
+  <p class="lead" id="gantp"></p>
+  <svg class="abs" style="left:84px;top:300px" width="1432" height="410" viewBox="0 0 1432 410" font-size="28" id="gantt"></svg>
+  <p class="src">C = durée, T = période, D = deadline, en ms. Processeur occupé à 55 %.</p>
+</section>
+
+<section class="slide" id="s12" data-part="4" data-steps="2">
+  <h2>En surcharge, chaque politique échoue autrement</h2>
+  <svg class="abs" style="left:84px;top:170px" width="960" height="590" viewBox="0 0 960 590" font-size="24" id="load"></svg>
+  <div class="abs" style="left:1100px;top:196px;width:430px;font-size:28px">
+    <p><b style="font-size:34px">EDF remplit le mieux</b><br>À 92 % de charge, il est le seul à tout respecter.</p>
+    <p data-at="1" style="margin-top:28px"><b style="font-size:34px">Puis il s'effondre</b><br>Au-delà de 100 %, il rate presque tout, l'alerte aussi.</p>
+    <p data-at="2" style="margin-top:28px"><span class="sign" style="font-size:34px">Nous avons choisi DM</span><br><span style="display:block;margin-top:10px">L'alerte n'a raté aucune deadline, dans toutes nos mesures.</span></p>
+  </div>
+  <p class="src">Lignes : simulation. Points : vrais threads sur un cœur.</p>
+</section>
+
+<section class="slide" id="s13" data-part="5">
+  <h2>Démonstration</h2>
+  <a class="btn" href="http://localhost:8000" target="_blank" rel="noopener">Ouvrir l'interface en direct</a>
+  <iframe title="Interface du projet, exécution enregistrée" data-src="demo.html"></iframe>
+</section>
+
+<section class="slide" id="s14" data-part="5" data-steps="1">
+  <h2>Avec deux fois plus d'avions, le système tient</h2>
+  <p class="lead">Les quatre programmes sur un seul cœur, chaque tâche consommant toute sa durée réservée.</p>
+  <table class="abs" style="left:84px;top:270px;width:1432px;font-size:34px">
+    <thead><tr><th>Pire temps mesuré<th class="num">5 avions<th class="num">10 avions<th class="num">20 avions<th class="num">5 avions, sans l'IA</thead><tbody>
+    <tr><td><b>Alerte</b>, limite 50 ms<td class="num ok"><b>5 ms</b><td class="num ok"><b>5 ms</b><td class="num ok"><b>5 ms</b><td class="num ok"><b>5 ms</b>
+    <tr><td><b>Décision</b>, limite 350 ms<td class="num ok"><b>164 ms</b><td class="num ok"><b>293 ms</b><td class="num bad"><b>415 ms</b><td class="num ok"><b>261 ms</b>
+    </tbody></table>
+  <div class="abs" data-at="1" style="left:84px;top:546px;font-size:32px;max-width:1300px"><p><b>Si les avions doublent</b>, l'IA prend du retard, la règle de secours la remplace, et toutes les décisions restent dans les temps.</p><p style="margin-top:14px"><b>S'ils quadruplent</b>, 21 décisions sur 60 arrivent trop tard : nous avons trouvé la limite.</p></div>
+</section>
+
+<section class="slide" id="s15" data-part="5">
+  <h2>Ce que nos résultats ne prouvent pas</h2>
+  <ul class="limits">
+    <li><b>Nos données sont simulées</b>Les scores de l'IA ne disent rien d'un vrai aéroport.</li>
+    <li><b>Linux sous Windows n'est pas strict</b>Nos temps maximaux sont des observations, pas des garanties.</li>
+    <li><b>Seule l'IA est remplacée en cas de panne</b>Si un autre programme s'arrête, les escales en cours ne reprennent pas.</li>
+    <li><b>Le réseau est testé sur une seule machine</b>Les adresses sont réglables, mais l'essai sur plusieurs PC reste à faire.</li>
+  </ul>
+</section>
+
+<section class="slide yellow" id="s16" data-part="5">
+  <h2 style="font-size:92px;margin-top:110px;max-width:1400px">L'IA aide à choisir quel avion passe d'abord. Les priorités fixes protègent les deadlines.</h2>
+  <p class="lead" style="font-size:42px;margin-top:56px">Merci. Nous attendons vos questions.</p>
+  <p class="abs" style="left:84px;bottom:34px;font-size:27px">github.com/Firasse123/AI-SMART-AIRPORT</p>
+</section>
+
+<nav id="run" aria-label="Parties de la présentation"><svg id="taxi" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(90)"><path d="M0-46C5-40 7-32 7-22V-8L46 16V24L7 12 5 33 18 42V47L0 43-18 47V42L-5 33-7 12-46 24V16L-7-8V-22C-7-32-5-40 0-46Z"/></g></svg></nav>
+</main>
+<p id="hint">Tournez le téléphone pour mieux voir. Touchez à droite ou à gauche pour avancer ou reculer.</p>
+
+<script src="model.js"></script>
+<script>
+/* Noms des six membres, dans l'ordre de passage. Laisser "" pour ne rien afficher. */
+const TEAM = ["", "", "", "", "", ""];
+const PARTS = ["Le problème", "Architecture", "Intelligence artificielle", "Tâches et synchronisation", "Ordonnancement", "Démo et bilan"];
+
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const svg = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const add = (parent, ...kids) => (parent.append(...kids), parent);
+const slides = [...document.querySelectorAll(".slide")];
+const fr = (x, n = 0) => x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n });
+const at = (e, x, y, r = 0, k = 1) => e.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${k})`;
+const SHOW = {};                                     // ce que fait une diapositive à chaque étape
+const newPlane = () => add(svg("g", { class: "plane" }), svg("path", { d: $("plane").getAttribute("d") }));
+
+$("team").textContent = TEAM.filter(Boolean).join(", ");
+
+/* 1 : six avions, trois portes */
+{
+  const g = $("crowd"), planes = [];
+  ["G12", "G15", "G18"].forEach((n, i) => add(g, svg("path", { d: `M${110 + i * 230} 330V70M${75 + i * 230} 68h70`, stroke: "#ffcb05", "stroke-width": 5, fill: "none" }),
+    svg("rect", { x: 62 + i * 230, y: 0, width: 96, height: 50, rx: 6, fill: "#ffcb05" }), svg("text", { x: 110 + i * 230, y: 37, "text-anchor": "middle", "font-size": 34, "font-weight": 700 }, n)));
+  add(g, svg("path", { d: "M-84 330H1516", stroke: "#ffcb05", "stroke-width": 5 }));
+  for (let i = 0; i < 6; i++) { planes.push(newPlane()); add(g, planes[i]); }
+  SHOW.s1 = k => planes.forEach((p, i) => k && i < 3 ? at(p, 110 + i * 230, 170, 0, 1.7) : at(p, 110 + i * 230, 450, 0, 1.4));
+}
+
+/* 3 : architecture, un message par étape */
+{
+  const N = { S: [130, 250, "Événements", "retard, panne"], A: [500, 100, "A", "vols et portes"], B: [1110, 100, "B", "IA"], C: [1110, 420, "C", "décision"], D: [500, 420, "D", "bagages, carburant"] };
+  const M = [["S", "A", "TU701 se pose avec 25 min de retard"], ["A", "B", "A envoie les données du vol à l'IA"], ["B", "C", "L'IA répond : risque de 95 %"],
+    ["C", "A", "C demande une porte, en priorité"], ["A", "C", "A réserve G15 et le confirme"], ["C", "D", "D lance les bagages et le carburant"]];
+  const root = $("arch"), wires = {}, nodes = {}, dot = svg("circle", { r: 17, fill: "#ffcb05", stroke: "#14202b", "stroke-width": 4 });
+  for (const [a, b] of M) { const k = [a, b].sort().join(""); if (!wires[k]) add(root, wires[k] = svg("path", { class: "wire", d: `M${N[a][0]} ${N[a][1]}L${N[b][0]} ${N[b][1]}` })); }
+  for (const [k, [x, y, t, sub]] of Object.entries(N)) add(root, nodes[k] = add(svg("g", { class: "node" }), svg("rect", { x: x - 145, y: y - 62, width: 290, height: 124, rx: 10 }),
+    svg("text", { x, y: y - 6, "text-anchor": "middle", "font-size": k === "S" ? 34 : 46, "font-weight": 700 }, t), svg("text", { x, y: y + 36, "text-anchor": "middle", "font-size": 27 }, sub)));
+  add(root, dot);
+  SHOW.s3 = k => {
+    const m = M[k - 1];
+    $("say").textContent = m ? m[2] : "Ils ne partagent aucune mémoire : ils s'envoient des messages.";
+    for (const n in nodes) nodes[n].classList.toggle("hot", !!m && m.includes(n)); for (const w in wires) wires[w].classList.toggle("hot", !!m && w === [m[0], m[1]].sort().join(""));
+    dot.style.display = m ? "" : "none";
+    if (!m) return;
+    const [x1, y1] = N[m[0]], [x2, y2] = N[m[1]], e = { transform: `translate(${x1 + .74 * (x2 - x1)}px,${y1 + .74 * (y2 - y1)}px)` };
+    const far = { transform: `translate(${(x1 + x2) / 2}px,${(y1 + y2) / 2}px)` };
+    dot.style.transform = far.transform; dot.animate([{ transform: `translate(${x1}px,${y1}px)` }, far], { duration: 900, easing: "ease-in-out" });
+  };
+}
+
+/* 5 : le vrai modèle. Ordre des entrées : common/model.h */
+{
+  const base = [25, 75, 240, 200, 12, 150, 3, 2, 0, 0];
+  const K = [[0, "Retard à l'arrivée", 0, 60, " min"], [5, "File de sécurité", 0, 300, ""], [6, "Équipes bagages libres", 0, 3, ""], [7, "Camions libres", 0, 2, ""], [8, "Pluie", 0, 1, "o"], [9, "Porte éloignée", 0, 1, "o"]];
+  const risk = x => { let out = MODEL.OUT_BIAS; MODEL.BIAS.forEach((b, h) => { let s = b; x.forEach((v, i) => s += MODEL.W[h][i] * (v - MODEL.MEAN[i]) / MODEL.STD[i]); out += MODEL.OUT[h] * Math.max(0, s); }); return 1 / (1 + Math.exp(-out)); };
+  const show = () => { const r = risk(base); $("risk").textContent = Math.round(100 * r) + " %"; $("level").textContent = r >= .75 ? "critique" : r >= .35 ? "moyen" : "faible"; $("gauge").style.background = r >= .75 ? "#ffa49c" : r >= .35 ? "#ffd57a" : "#a5e6c4"; };
+  for (const [i, name, min, max, unit] of K) {
+    const l = document.createElement("label"), r = document.createElement("input"), b = document.createElement("b"), txt = () => b.textContent = unit === "o" ? (base[i] ? "oui" : "non") : base[i] + unit;
+    l.className = "knob"; Object.assign(r, { type: "range", min, max, step: 1, value: base[i] }); r.oninput = () => { base[i] = +r.value; txt(); show(); };
+    l.append(name, r, b); $("knobs").append(l); txt();
+  }
+  show(); window.risk = risk;
+}
+
+/* 7 : scénario conflit, retards au départ des exécutions enregistrées */
+{
+  const D = { TU703: [35, 35], AF118: [30, 52], TU701: [74, 52] }, rows = {};
+  for (const n in D) { const b = document.createElement("b"), w = document.createElement("div"), i = document.createElement("i"), t = document.createElement("span"); b.textContent = n; b.style.fontSize = "32px"; i.className = "bar"; w.style.cssText = "white-space:nowrap;display:flex;gap:18px;align-items:center"; w.append(i, t); $("late").append(b, w); rows[n] = [i, t]; }
+  SHOW.s7 = k => { const ai = k > 0; $("order").innerHTML = ai ? "<b>Priorité par l'IA</b> : TU701, le plus menacé, passe devant AF118." : "<b>Ordre d'arrivée</b> : TU701 arrive en dernier, donc il attend le plus.";
+    for (const n in D) { const v = D[n][+ai], [i, t] = rows[n]; i.style.width = v * 9.5 + "px"; i.style.background = n === "TU701" ? "var(--ink)" : "#93a3af"; t.textContent = v + " min de retard au départ"; } };
+}
+
+/* 9 : deux avions, une porte */
+{
+  const root = $("race"), P = [newPlane(), newPlane()], G = [];
+  ["G12", "G15", "G18"].forEach((n, i) => { const x = 120 + i * 270, r = svg("rect", { x: x - 52, y: 0, width: 104, height: 54, rx: 6, fill: i ? "#ffcb05" : "#ff8a80" });
+    add(root, svg("path", { d: `M${x} 350V76`, stroke: i ? "#ffcb05" : "#8c99a3", "stroke-width": 5 }), r, svg("text", { x, y: 39, "text-anchor": "middle", "font-size": 36, "font-weight": 700 }, n)); G.push(r); });
+  add(root, svg("path", { d: "M86 130l68 68m0-68l-68 68", stroke: "#ff6a5e", "stroke-width": 11, "stroke-linecap": "round" }), svg("path", { d: "M-84 350H1516", stroke: "#ffcb05", "stroke-width": 5 }), ...P);
+  const names = ["TU701", "TU702"].map(t => svg("text", { "text-anchor": "middle", "font-size": 30, fill: "#fff", style: "transition:transform 1.3s ease-in-out" }, t));
+  const big = svg("text", { x: 850, y: 130, "font-size": 92, "font-weight": 700, fill: "#fff" }), l1 = svg("text", { x: 850, y: 190, "font-size": 31, fill: "#fff" }), l2 = svg("text", { x: 850, y: 232, "font-size": 31, fill: "#fff" }), l3 = svg("text", { x: 850, y: 296, "font-size": 27, fill: "#fff" }), l4 = svg("text", { x: 850, y: 332, "font-size": 27, fill: "#fff" });
+  add(root, ...names, big, l1, l2, l3, l4);
+  const T = [["Deux avions demandent une porte au même instant", "", "", "", "", "", [[300, 470], [480, 470]]],
+    ["Sans protection, les deux reçoivent G15", "1 000 conflits", "sur 1 000 essais, avec 50 µs entre", "« je choisis » et « je marque occupée »", "Sans cette attente : 1 conflit sur 1 000.", "Rare, donc difficile à trouver en testant.", [[352, 200], [428, 214]]],
+    ["Avec un sémaphore et un mutex, chacun a sa porte", "0 conflit", "sur 1 000 essais,", "dans les mêmes conditions", "Sémaphore : combien de portes sont libres.", "Mutex : un seul choisit à la fois.", [[390, 200], [660, 200]]]];
+  SHOW.s9 = k => { const t = T[k]; $("raceh").textContent = t[0]; [big, l1, l2, l3, l4].forEach((e, i) => e.textContent = t[i + 1]); big.setAttribute("fill", k === 1 ? "#ffa49c" : "#a5e6c4");
+    P.forEach((p, i) => { const [x, y] = t[6][i]; at(p, x, y, 0, 1.6); names[i].style.transform = `translate(${x + (k === 1 ? (i ? 78 : -78) : 0)}px,${y + 112}px)`; }); };
+}
+
+/* 11 : diagramme à la main */
+{
+  const root = $("gantt"), X = t => 250 + t * 11.4, R = [["Alerte", "C 5, D 20"], ["Vols", "C 20, T 50"], ["Sol", "C 10, D 100"]], C = ["#1a56c4", "#14202b", "#7d8f9c"];
+  R.forEach(([n, s], i) => add(root, svg("text", { y: 48 + i * 112, "font-size": 33, "font-weight": 700 }, n), svg("text", { y: 80 + i * 112, "font-size": 24, fill: "#4c5b69" }, s), svg("path", { d: `M250 ${88 + i * 112}H1390`, stroke: "#93a3af", "stroke-width": 2 })));
+  for (let t = 0; t <= 100; t += 10) add(root, svg("text", { x: X(t), y: 352, "text-anchor": "middle", "font-size": 24 }, t));
+  const B = [[0, 5], [1, 20], [2, 10], [1, 20]].map(([r, c]) => { const e = svg("rect", { y: 22 + r * 112, width: c * 11.4, height: 66, fill: C[r], style: "transition:transform .9s ease-in-out, fill .4s" }); add(root, e); return e; });
+  const verdict = svg("text", { x: X(27), y: 62, "font-size": 30, "font-weight": 700 });
+  add(root, svg("path", { d: `M${X(20)} 4V100`, stroke: "#c02a20", "stroke-width": 6 }), verdict);
+  const V = [["RM : la période la plus courte d'abord", "L'alerte est rare, donc RM la fait passer après les vols. Elle finit à 25 ms.", [20, 0, 25, 50], "deadline de 20 ms ratée", "#c02a20"],
+    ["DM : la deadline la plus courte d'abord", "L'alerte passe devant et finit à 5 ms. EDF donne ici le même ordre.", [0, 5, 25, 50], "deadline de 20 ms respectée", "#14734a"]];
+  SHOW.s11 = k => { const v = V[k]; $("ganth").textContent = v[0]; $("gantp").textContent = v[1]; B.forEach((b, i) => b.style.transform = `translateX(${X(v[2][i])}px)`); B[0].style.fill = k ? C[0] : "#c02a20"; verdict.textContent = v[3]; verdict.setAttribute("fill", v[4]); };
+}
+
+/* 12 : results/m5/charge_simulation.csv et charge_reelle.csv, deadlines ratées sur 270 */
+{
+  const U = [.485, .533, .582, .631, .679, .728, .776, .825, .873, .921, .97, 1.018, 1.067, 1.115, 1.164], MU = [.485, .679, .873, .921, .97, 1.067, 1.164];
+  const D = { EDF: ["#c02a20", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 226, 258, 262, 264], [0, 0, 0, 0, 179, 258, 264], -14], RM: ["#1a56c4", [10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 70, 120, 120, 120], [10, 10, 20, 20, 110, 129, 120], -12], DM: ["#14202b", [0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 20, 100, 100, 100, 100], [0, 0, 0, 20, 96, 100, 109], 30] };
+  const root = $("load"), X = u => 70 + (u - .45) * 1110, Y = n => 500 - n / 270 * 450;
+  for (const p of [0, 25, 50, 75, 100]) add(root, svg("path", { d: `M70 ${Y(p * 2.7)}H870`, stroke: "#c3ced6", "stroke-width": 2 }), svg("text", { x: 56, y: Y(p * 2.7) + 8, "text-anchor": "end" }, p + " %"));
+  for (const u of [.5, .6, .7, .8, .9, 1, 1.1]) add(root, svg("text", { x: X(u), y: 536, "text-anchor": "middle" }, Math.round(u * 100) + " %"));
+  add(root, svg("text", { x: 470, y: 574, "text-anchor": "middle" }, "Charge du processeur"), svg("text", { x: 70, y: 20 }, "Deadlines ratées"), svg("path", { d: `M${X(1)} 50V500`, stroke: "#14202b", "stroke-width": 2, "stroke-dasharray": "8 7" }));
+  for (const n in D) { const [c, s, m, dy] = D[n]; add(root, svg("path", { d: "M" + s.map((v, i) => `${X(U[i])} ${Y(v)}`).join("L"), stroke: c, "stroke-width": 6, fill: "none", "stroke-linejoin": "round" }), ...m.map((v, i) => svg("circle", { cx: X(MU[i]), cy: Y(v), r: 9, fill: "#edf2f5", stroke: c, "stroke-width": 5 })), svg("text", { x: 880, y: Y(s.at(-1)) + 8 + (n === "RM" ? -12 : n === "DM" ? 16 : 0), "font-size": 32, "font-weight": 700, fill: c }, n)); }
+}
+
+/* Navigation */
+const first = PARTS.map((_, p) => slides.findIndex(s => +s.dataset.part === p)), LEFT = 60, WIDE = 1480, X = i => LEFT + 14 + i * (WIDE - 60) / (slides.length - 1);
+PARTS.forEach((name, p) => { const b = document.createElement("button"); b.textContent = TEAM[p] ? `${name}, ${TEAM[p]}` : name; b.style.left = [60, 262, 466, 786, 1126, 1372][p] + "px"; b.onclick = () => go(first[p]); $("run").append(b); });
+const tabs = [...$("run").querySelectorAll("button")], tabX = [60, 262, 466, 786, 1126, 1372, 1570];
+let cur = -1, step = 0;
+const steps = i => +(slides[i].dataset.steps ?? 0);
+function go(i, k = 0) {
+  if (i < 0 || i >= slides.length) return;
+  const s = slides[i], part = +s.dataset.part, inPart = i - first[part], size = slides.filter(x => +x.dataset.part === part).length;
+  if (i !== cur) { slides.forEach((x, j) => { x.classList.toggle("on", j === i); x.inert = j !== i; });
+    const f = s.querySelector("iframe"); if (f) f.src = f.dataset.src; else document.querySelector("iframe").removeAttribute("src");        // la démo repart du début
+    $("taxi").style.transform = `translateX(${tabX[part] + (inPart + .35) / size * (tabX[part + 1] - tabX[part])}px)`;
+    tabs.forEach((b, p) => { b.classList.toggle("on", p === part); b.toggleAttribute("aria-current", p === part); }); }
+  cur = i; step = k;
+  s.querySelectorAll("[data-at]").forEach(e => e.classList.toggle("in", +e.dataset.at <= k));
+  SHOW[s.id]?.(k);
+  history.replaceState(null, "", "#" + (i + 1));
+}
+const fwd = () => step < steps(cur) ? go(cur, step + 1) : go(cur + 1), back = () => step > 0 ? go(cur, step - 1) : cur > 0 && go(cur - 1, steps(cur - 1));
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const slider = e.target.type === "range", press = e.target.closest?.("button, a");
+  if (["PageDown", "n"].includes(e.key) || (e.key === "ArrowRight" && !slider) || (e.key === " " && !press && !slider)) { e.preventDefault(); fwd(); }
+  else if (["PageUp", "p"].includes(e.key) || (e.key === "ArrowLeft" && !slider)) { e.preventDefault(); back(); }
+  else if (e.key === "Home" && !slider) go(0); else if (e.key === "End" && !slider) go(slides.length - 1);
+  else if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+document.body.addEventListener("click", e => { if (!e.target.closest("button, a, input, label, nav")) e.clientX < innerWidth * .25 ? back() : fwd(); });
+/* Un clic dans la démo garde le clavier dans l'iframe : on relaie les touches de navigation. */
+document.querySelector("iframe").addEventListener("load", e => e.target.contentWindow.addEventListener("keydown", k => { if (["PageDown", "PageUp", "ArrowRight", "ArrowLeft", "f"].includes(k.key)) dispatchEvent(new KeyboardEvent("keydown", { key: k.key })); }));
+const fit = () => { const k = Math.min(innerWidth / 1600, innerHeight / 900); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; };
+addEventListener("resize", fit); addEventListener("hashchange", () => go(+location.hash.slice(1) - 1));
+fit(); go(Math.max(0, Math.min(slides.length - 1, (+location.hash.slice(1) || 1) - 1)));
+</script>
+</body>
+</html>
